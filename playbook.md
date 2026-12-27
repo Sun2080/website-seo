@@ -1,7 +1,7 @@
 # playbook.md
 
 用途：给新网站项目的 agent 读取本仓库、吸收通用知识，并固化到目标项目记忆。
-知识库：`https://github.com/Sun2080/website-seo-agent-kb`
+知识库：`https://github.com/Sun2080/website-seo`
 版本：2026-12-28 · 2.2
 
 ---
