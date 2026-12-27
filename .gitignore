@@ -1,0 +1,2 @@
+# Private inventory for this checkout. Contains site names and absolute paths.
+/sites.local.json

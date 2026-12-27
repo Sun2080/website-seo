@@ -1,4 +1,4 @@
-# 多搜索引擎实施手册 · 2.2
+# 多搜索引擎实施手册 · 2.3
 
 核验日：2026-12-28（北京时间）。按目标市场选用，不是所有站都执行所有平台，不是自动推送程序。先执行通用验收。各平台功能、配额和权限以当期官方及本站实际账号为准。
 
@@ -18,7 +18,7 @@
 
 ## 2. 通用底座：一套站，不向爬虫伪装内容
 
-- 公开页面有实际 HTTP 响应、稳定 URL、文本 HTML、清晰标题、真实内链、可用内容和资源；工具可客户端计算，核心说明与入口不依赖点击或登录。面向大陆要测实际大陆线路、移动浏览器（微信仅在目标渠道适用时），包含字体、CDN、JS、下载/支付等第三方资源。
+- 公开页面有实际 HTTP 响应、稳定 URL、文本 HTML、清晰标题、真实内链、可用内容和资源。工具可客户端计算，核心说明与入口不依赖点击或登录。面向大陆要测实际大陆线路和目标设备，移动浏览器及微信按项目渠道范围选用。覆盖字体、CDN、JS、下载或支付等关键资源。
 - 核对 DNS、HTTPS、状态码、robots、meta/header、canonical、sitemap、链接、重定向、原始 HTML 与渲染。各引擎支持的指令、结构化数据、抓取限制可能不同。curl 指定 UA 仅能模拟请求，不能证明真实搜索引擎访问；证据来自平台诊断或身份验证过的日志。
 - 禁止伪装内容；响应式 HTML 优先；已有 PC/mobile 独立地址按真实映射核验，不一概跳首页。敏感、预览数据须用访问控制；不要假定所有引擎对 noindex、canonical、hreflang 或 robots 的解释相同。
 - Sitemap 只保留应索引、正常可达的首选公开 URL；实质变化才更新 lastmod。迁移按旧新等价映射，正确状态码和链接。提交需要另行授权；提交成功、发现、抓取、索引、曝光、点击、转化是不同阶段。
@@ -60,8 +60,8 @@
 
 | engine / priority | environment | sample / intended index | raw HTML / crawler evidence | ownership / console | discovery submission | actual index / date | clicks/conversion | gate / reason |
 |---|---|---|---|---|---|---|---|---|
-| synthetic Baidu / P1 | preprod | /tool / indexable after release | response test | not authorized | NOT_RUN | unknown | unknown | G13 NOT_RUN (crawler not tested) |
-| synthetic Bing / P1 | production | /tool / indexable | inspector evidence | verified | accepted | not indexed | unknown | G14 observed not indexed, submission only PASS |
+| synthetic Baidu / P1 | preprod | /tool / indexable after release | market, device, HTTP, HTML, rendering & resources checked | not authorized | NOT_RUN | unknown | unknown | G13 预发布 PASS，线上爬虫与大陆生产线路 NOT_RUN（未发布） |
+| synthetic Bing / P1 | production | /tool / indexable | inspector evidence | verified | accepted | not indexed | unknown | G14 提交 PASS，平台观察为未索引，保留检查日期并跟进 |
 
 以上是虚构示例，不是实际项目测试。未部署/未授权则线上数据 NOT_RUN，区分本地门槛与发布后观察；实际索引需要时间，并非要求发布前取得收录。P1 在当前阶段的关键门槛缺证据单列阻塞；上线后才可取得的实际爬虫、索引证据作为后续观察；不要为取得数据而放开预览。
 

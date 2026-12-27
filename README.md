@@ -1,6 +1,6 @@
-# Website SEO · 2.2
+# Website SEO · 2.3
 
-一套给个人网站开发者和 Codex 使用的共享建站/SEO 工程规范。不是重新训练模型，不保证排名；通过简短的项目指令、按需加载的 Skill 和真实验收，减少重复讲解与无效开发。
+给个人网站开发者和 Codex 共用的建站与 SEO 规范。用一份项目档案记录站点事实，按任务选择页面实测、技术检查和搜索平台验证。可独立安装 Skill，无需把整个知识库复制到网站。
 
 ## 文件
 
@@ -11,12 +11,14 @@
 - [官方参考和变更](.agents/skills/website-seo/references/sources.md)：涉及当前规则时复核，而非盲用旧事实。
 - [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)：百度、必应、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
 - [项目档案模板](.agents/skills/website-seo/references/project-profile.md)：只记录目标项目已确认事实。
+- [页面实测](.agents/skills/website-seo/references/page-review.md)覆盖工具、导航、数据表、产品与教程的操作和界面验收。
+- [样本检查](.agents/skills/website-seo/references/local-check.md)提供离线和本机 HTTP 两种用法，附可运行示例。
 
 ## 快速开始
 
 **推荐方式：把下面的提示词直接发给 Codex，让它自动操作。** 不需要手动逐个下载文件。
 
-当前知识库版本：**v2.2**。统一从 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 获取稳定版本。已安装的 Skill 不会随 GitHub 更新自动同步。
+本版 **v2.3** 沿用 G01～G14，统一了新旧档案的读取方法，补充公共模板、响应头和爬虫专用指令检查。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
 
 - [安装](#1-安装)：首次使用。
 - [使用](#2-使用)：新建网站、已有网站和 SEO 验收。
@@ -24,6 +26,7 @@
 - [停用、卸载和恢复](#4-停用卸载和恢复)：不再使用或回退旧版。
 - [手动操作（Windows / Ubuntu）](#5-手动操作windows--ubuntu)：不用安装器也可以完成。
 - [验证与故障排查](#6-验证与故障排查)：确认真正加载正确版本。
+- [多站盘点](#7-多站盘点)可在中央仓库查询各站启用的版本、接入规则和升级影响。
 
 ## 1. 安装
 
@@ -47,31 +50,35 @@ Codex 会从当前工作目录向仓库根目录查找项目级技能。不同�
 安装 .agents/skills/website-seo 到当前用户的 ~/.agents/skills/website-seo。
 先检查用户级、当前项目级以及旧安装目录是否已有同名 Skill；已有则不要覆盖，
 报告位置并按 README 的更新流程处理。安装时确认源提交和目录内容；完整复制
-SKILL.md 与 references 下全部文件，不要执行无关脚本。
+SKILL.md、references 和 scripts 下的全部文件，不自动执行网站检查。
 若使用安装器脚本，显式将 --dest 指定为用户主目录下的 .agents/skills（父目录），
 避免落入不同的默认安装位置。若安装器不可用，从已审核的仓库克隆手动复制整个 Skill。
 安装完核对实际路径、源提交、文件完整性和版本，并验证 Codex 是否已识别且启用。
 只安装 Skill，不修改任何网站项目、不部署、不提交搜索引擎收录。
 ```
 
-如果安装器要求批准网络访问或写入目标目录，请核对实际操作后授权。手动复制方式见第 5 节，无需额外运行时、API Key 或网站依赖。
+如果安装器要求批准网络访问或写入目标目录，请核对实际操作后授权。手动复制见第 5 节。阅读规则无需额外依赖，可选检查脚本使用 Python 3.10+ 标准库。
 
 若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/website-seo`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
 
-### 1.3 当前 v2.2 的正确目录结构
+### 1.3 v2.3 的目录结构
 
 ```text
 website-seo/
 ├── SKILL.md
-└── references/
-    ├── acceptance.md
-    ├── feedback.md
-    ├── project-profile.md
-    ├── search-engines.md
-    └── sources.md
+├── references/
+│   ├── acceptance.md
+│   ├── feedback.md
+│   ├── local-check.md
+│   ├── page-review.md
+│   ├── project-profile.md
+│   ├── search-engines.md
+│   └── sources.md
+└── scripts/
+    └── check_seo.py
 ```
 
-这是当前版本的 6 个 Markdown 文件（以后版本可能增加文件）。不要只复制 SKILL.md，也不要把整个 GitHub 仓库连同外层目录装进 Skill 目录。安装内容以所选提交中的实际文件为准。
+本版有 8 个 Markdown 文件和 1 个可选运行的 Python 脚本。安装整个 Skill 目录，文件以所选提交为准。中央库的测试和维护文档不需要安装到网站。
 
 ## 2. 使用
 
@@ -95,7 +102,7 @@ website-seo/
 ## SEO 与网站交付
 涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时，使用 website-seo Skill。
 先读取 docs/seo-profile.md 和现有 SEO，按真实目标市场、语言、设备选择搜索引擎，未知写 unknown。
-按当前已安装且审核的 references/acceptance.md 检查适用项；v2.2 包含 G01～G14。
+按实际生效的 references/acceptance.md 核验适用项，保留项目自己的设备和验收范围。
 各目标引擎独立验证实际抓取、提交、索引。未经授权不对外提交或更改平台设置。
 只在明确授权的范围修改；报告 PASS / FAIL / NOT_RUN / N/A，区分本地、预发布和生产结果。
 有事实支持的共享规则缺陷按 references/feedback.md 记录，不虚构流量、排名或收入。
@@ -124,7 +131,7 @@ website-seo/
 
 ```text
 使用 $website-seo，按照当前 Skill 的 acceptance.md 执行适用验收；
-v2.2 共 G01～G14。记录构建、测试和浏览器检查的实际结果，
+记录构建、测试和浏览器检查的实际结果，
 区分本地检查、生产访问、搜索引擎真实抓取和索引。
 输出 PASS / FAIL / NOT_RUN / N/A、阻塞和下一步，不伪造数据。
 ```
@@ -141,7 +148,22 @@ v2.2 共 G01～G14。记录构建、测试和浏览器检查的实际结果，
 
 有实际数据时以用户、设备、地区和来源调整优先级，不因服务器所在地区直接判断目标市场。详情见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。
 
+### 2.4 核对模板或服务器配置变更
+
+在网站项目中可以这样请求。即使 URL 没变，也能检查响应头是否意外改变了搜索可见性。
+
+```text
+使用 $website-seo，按现有项目约定验收本次公共模板变更。选一个已有公开页和一个预览页，
+对照预期检查首跳状态、原始 HTML、响应头、canonical、内链和索引指令。
+优先复用项目测试，有本地响应样本时可离线运行 check_seo.py，按目标爬虫分别给结论。
+缺少的浏览器或平台证据单列，不访问生产、不提交收录、不放开预览。
+```
+
+[脚本用法与完整示例](.agents/skills/website-seo/references/local-check.md)包含预期通过和故意触发失败的对照。默认离线，只有显式指定本机测试端口才会发请求。
+
 ## 3. 更新
+
+管理多个网站时，先在中央仓库做[升级预检](#7-多站盘点)，更新后用同一提交核验。只查版本无需发送下面的更新提示词。
 
 ### 3.1 已安装的用户（复制到 Codex）
 
@@ -150,7 +172,7 @@ v2.2 共 G01～G14。记录构建、测试和浏览器检查的实际结果，
 的 main 主干更新至最新已审核版本。先识别实际运行环境、现有加载位置、作用域、
 版本和重复安装，检查 main 的新提交及变更。先保存完整旧版备份至所有 Skill 扫描目录之外；
 如有本地定制，比较差异并保留，未解决的冲突先报告，不能静默覆盖。
-完整替换将要升级的 Skill 文件夹（包括 references），不要只更新 SKILL.md 或叠加旧文件。
+完整替换将要升级的 Skill 文件夹（包括 references 和 scripts），不要只更新 SKILL.md 或叠加旧文件。
 保留原有适用的安装范围，只验证本 Skill，不改动其他 Skill。检查新版本、
 提交、文件与源的一致性，刷新技能列表并确认真正加载且启用；
 必要时提示我开启新会话。若安装失败，恢复旧版。只升级 Skill，不改网站业务代码、不部署。
@@ -162,11 +184,11 @@ v2.2 共 G01～G14。记录构建、测试和浏览器检查的实际结果，
 
 ### 3.2 已有网站同步接入规范
 
-只更新 Skill 不会自动改写每个网站原有的 `AGENTS.md` 和项目档案。例如 v2.0 / v2.1 的项目可能仍固定旧版或只要求 G01～G12。升级到 v2.2 后，在需要继续使用该技能的**各目标网站会话**中发送：
+只更新 Skill 不会自动改写各网站的 `AGENTS.md` 和档案。v2.0 / v2.1 项目可能仍固定 G01～G12。v2.2 原有 G01～G14 编号不变，旧档案可直接按[字段映射](.agents/skills/website-seo/references/project-profile.md)读取。需要更新接入文档时在**目标网站会话**中发送以下提示词。
 
 ```text
 检查当前网站 AGENTS.md 中关于 website-seo 的版本和验收范围。
-将旧版引用更新到当前已验证的 Skill；v2.2 的验收项为 G01～G14。
+将旧版引用更新到当前已验证的 Skill，核对 G01～G14 的适用范围。
 补充 docs/seo-profile.md 中的目标市场、搜索引擎、真实可达性和各平台证据字段；
 保留其他项目规则、自定义约束和已有事实，不知道的填 unknown。
 只修改接入文档，不改业务代码、不部署、不更改索引策略。
@@ -288,7 +310,7 @@ fi
 
 ```text
 请检查 website-seo Skill 是否在当前环境被 Codex 实际识别并启用。
-报告来源/提交（若可核实）、实际加载路径、SKILL.md 版本、完整 references 清单，
+报告来源/提交（若可核实）、实际加载路径、SKILL.md 版本、完整 references 和 scripts 清单，
 以及是否存在同名副本或停用配置。明确调用 $website-seo，并只读检查
 acceptance.md 和 search-engines.md，确认当前版本的验收范围和大陆/国际站引擎规则。
 不要修改任何项目或网站，不要伪造验证结果。
@@ -300,11 +322,49 @@ acceptance.md 和 search-engines.md，确认当前版本的验收范围和大陆
 | 显示旧版本或重复出现 | 检查项目级、用户级、旧安装器默认位置（如 ~/.codex/skills）和实际列出的路径。不要假设同名技能自动覆盖。 |
 | 安装器报目标已存在 | 按第 3 节更新，不强行覆盖；备份必须移出扫描目录。 |
 | 已更新文件仍没使用新版验收 | 核对是否实际加载旧副本、有停用项或项目 AGENTS.md 仍锁定旧版；按第 3.2 节处理。 |
-| 出现缺失 references | 重新从同一个已审核提交完整复制 Skill 目录，不拼接不同版本。 |
+| 缺少引用或脚本 | 对照所选版本的文件清单，从同一个已审核提交完整复制 Skill 目录，不拼接不同版本。 |
 | GitHub 无法访问 | 使用可信的已审核本地克隆或 ZIP，不从不明镜像执行安装代码。 |
 | 只看到技能存在，没有版本/启用证据 | 明确加载并检查实际文件；不能将目录存在当成安装验收通过。 |
 
 验收报告至少包含：安装范围、真实路径、版本、可确认的来源提交、文件完整性、是否识别/启用、是否有同名冲突。没有实际环境的检查就标 NOT_RUN；已安装不代表已执行网站验收。
+
+## 7. 多站盘点
+
+在中央仓库配置一次本机清单，以后直接告诉 Codex **“查 SEO 版本”**。也可以运行第一条命令。工具只核对安装和项目约定，不安装、不改站、不访问网站、不读取历史会话。
+
+```bash
+python3 -B tools/skill_inventory.py
+python3 -B tools/skill_inventory.py preflight --ref HEAD
+python3 -B tools/skill_inventory.py verify --ref HEAD
+```
+
+| 用法 | 能确认什么 |
+|---|---|
+| 默认盘点 | 查看各站入口、开发目录中 Codex 识别和启用的副本，列出版本、同名冲突、项目规则位置与可能过时的引用。 |
+| `preflight` | 列出哪些站会受用户级升级影响，以及目标新增、本机多出和内容不同的文件。未找到匹配的旧提交时先核实本机差异。 |
+| `verify` | 升级后逐站核对同一用户级路径是否唯一启用、安装文件是否与目标逐字节一致。项目约定单列，安装核验通过仍可能有旧规则。 |
+
+`HEAD` 指本地当前提交。实际升级请把两处 `HEAD` 换成同一份已审核提交的 SHA。用 `preflight --ref worktree` 可以预演工作区改动。工具不拉取远端，匹配到的提交仅证明文件相同。独立安装的网站需要单独核对其副本。
+
+### 本机清单
+
+在中央仓库根目录保存 `sites.local.json`。下例为虚构路径，按本机项目填写。该文件已由 Git 忽略。只登记同意管理的站，其他项目即使能发现用户级 Skill 也不会进入本次盘点。
+
+```json
+{
+  "sites": [
+    {"root": "/work/www/alpha.test"},
+    {"root": "/work/www/beta.test", "workdir": "web"},
+    {"root": "/work/www/gamma.test", "workdir": ".local/repo-*/dev"}
+  ]
+}
+```
+
+- `root` 填绝对路径。开发目录不同才填相对路径 `workdir`。允许一个 `*`，须唯一匹配站内目录。缺失、越界或多个匹配时跳过该站并说明原因。
+- 没有清单时可用 `--discover /work/www` 盘点获准父目录的直接子目录及其 `web` 入口，跳过隐藏目录和链接。该次范围替代清单，不自动登记。也可用 `--config 文件名` 指定另一份清单。
+- [盘点脚本](tools/skill_inventory.py)使用 Python 3.10+、Git 和本机 Codex CLI。通过 [App Server](https://learn.chatgpt.com/docs/app-server) 的 `skills/list` 刷新清单，不发起模型任务。查不到清单或使用 `--offline` 时只报告文件证据，启用状态记 `NOT_RUN`。
+- 在登记的入口和开发目录检查 [AGENTS 约定](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，同层优先读非空的 `AGENTS.override.md`。根据常见写法提示版本和验收范围，特殊措辞、其他目录和自定义指令文件需另核。明确引用不证明某次任务执行过验收。
+- `--json` 输出逐站结果，含本机路径，请勿公开。退出码 0 表示所选检查通过，1 表示发现明确失败，2 表示输入或对照版本异常，3 表示检查未完成。另列的规则提示请在目标网站按授权处理。
 
 ## 项目反馈与持续维护
 
@@ -314,6 +374,15 @@ V2.2 将 Google 专属规则与共通规范分开，覆盖百度、必应等多�
 
 平台操作参考：[Codex 官方 Skill 文档](https://learn.chatgpt.com/docs/build-skills) · [官方 Skill Installer 实现](https://github.com/openai/codex/blob/main/codex-rs/skills/src/assets/samples/skill-installer/scripts/install-skill-from-github.py)。本文以 2026-12-28 核对的规则为准，客户端功能与目录可能随版本变化。
 
+## 维护者验证
+
+在中央库根目录运行离线回归。第二条为可选的本机 HTTP 实测，使用临时环回端口和合成数据，结束后关闭。
+
+```bash
+python3 -B -m unittest discover -s tests -v
+python3 -B tests/loopback.py -v
+```
+
 ## 验证边界
 
-2.2 提供文字规则、项目模板和可执行验收要求，不包含通用于全部框架的一键扫描器。由目标网站 Codex 按其技术栈落地自动检查，并实际运行。安装和更新只改变 Skill 文件；不会自动修改网站、发布、登录搜索平台或提交收录。下载量、曝光、排名、购买和转化均须实测；没有数据就写未知，不猜测。原仓库无网站运行时可供测试。
+脚本只检查清单中的部分信号。浏览器交互、完整跳转链、权限、真实抓取、收录和转化仍需在目标项目按授权取证。安装和更新只改变 Skill 文件，不会自动改站、发布、登录平台或提交收录。中央库没有网站运行时，回归样本不能证明任何实际网站已经通过验收。

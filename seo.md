@@ -1,6 +1,6 @@
 # seo.md
 
-版本：2026-12-28 · 2.2（多搜索引擎补充；Google 专项依据沿用 2026-12-23 核验）
+版本 2.3 · 2026-12-28（Google 专项依据与分项复核日期见[来源记录](.agents/skills/website-seo/references/sources.md)）
 职责：搜索流量知识、通用技术底座、Google 专项；其他引擎的官方差异见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。提供事实、红线、诊断流程。
 不负责：通用 UI、项目事实、广告布局、执行提示词。
 
@@ -31,11 +31,13 @@ Google 专项核验的权威顺序：
 
 Google Search 流程：发现 URL → 抓取 → 渲染 → 索引 → 展示。
 
-页面最低要求：
+Google 的[最低技术条件](https://developers.google.com/search/docs/essentials/technical)包括 Googlebot 能访问、HTTP 返回 200、存在可索引内容。满足条件也可能未被收录。其他引擎按各自规则判断。
+
+项目建议核对以下质量项。H1、结构化数据或特定页面布局不能单独决定索引资格。
 
 - 可发现：HTML 内链、导航、主题入口、sitemap 或外部链接能发现 URL。
 - 可抓取：Googlebot 不被 robots、CDN、防火墙、登录、错误状态码、JS 阻断。
-- 可索引/理解：返回 200，有可索引文本，title、H1、正文、canonical、schema、内链语义一致。
+- 可理解：标题、正文、首选 URL、内链和实际使用的结构化数据语义一致。
 - 有帮助：解决用户任务，有步骤、判断、经验、证据、数据、示例或结论。
 
 Google 不保证抓取、索引、排名、AI Overview 或 Discover 展示。不要承诺。
@@ -78,7 +80,7 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 
 1. 判断任务：学习、比较、购买、排错、找工具、找定义。
 2. 判断页面类型：教程、产品、服务、案例、工具、文档、清单、对比。
-3. 确定主问题和 3-8 个子问题。
+3. 确定主问题，只补真正影响用户完成任务的子问题。
 4. 用自然语言覆盖同义表达。
 5. 检查站内是否已有同意图页面。
 
@@ -89,7 +91,7 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 - description：自然摘要，写给用户。
 - 开头 1-3 段回答核心问题。
 - H2/H3 按用户问题组织。
-- 正文包含定义、步骤、判断标准、限制、例子、FAQ、下一步。
+- 视任务选择定义、步骤、判断标准、限制、例子、FAQ 或下一步。工具和导航优先展示可用入口。
 - 关键事实有来源。
 - 商业页给真实价格、范围、交付物、退款/售后边界。
 - 旧文实质更新才更新日期；同时更新事实、截图、链接、结论和 schema。
@@ -117,7 +119,7 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 
 1. URL 是否存在并返回 200。
 2. 是否被 robots.txt 阻止抓取。
-3. 是否有 `noindex`。
+3. 原始 HTML、渲染后 meta 和所有 HTTP `X-Robots-Tag` 中是否有通用或目标爬虫专属的 `noindex`。
 4. canonical 是否指向别处。
 5. 是否有可索引文本。
 6. 核心内容是否依赖登录、地区、cookie、交互或 JS。
@@ -129,7 +131,7 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 
 - Google 等引擎的 robots.txt 主要控制抓取，不可靠阻止索引；实际解释核对各平台。
 - 按目标引擎官方支持方法移除索引，例如 Google 可用 `noindex` 或访问控制。
-- `noindex` 必须让 Googlebot 能抓取到才生效。
+- [Google 的 noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing) 需要 Googlebot 能抓取到对应指令。模板、构建、反向代理和 CDN 都可能改变响应。即使路由没变，也要核对已有公开页与预览页的预期差异。
 - 不误阻断目标引擎的关键资源抓取；各引擎指令按支持独立核验。
 - 链接用真实 `<a href>`。
 - 初始 HTML / SSR 尽量包含核心标题、正文、主要链接。
@@ -148,7 +150,7 @@ Googlebot 文件大小（Google 专项，不能套给其他爬虫）：
 
 Canonical：
 
-- 每个可索引页面指向首选 URL。
+- 按项目策略声明首选 URL，核对 HTML 和 [HTTP Link](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) 中的 canonical，避免不同层给出冲突目标。
 - canonical 目标应 200、可索引、有内容。
 - 不要全站 canonical 到首页。
 - 多语言/多地区按真实等价关系设计 canonical 和互相对应的 hreflang；不能把不同语言页面一概 canonical 到默认语言。Google 最终可能选择不同 canonical，声明不等于实际索引选择。
@@ -167,7 +169,7 @@ Robots：
 - 不用 robots 隐藏敏感信息。
 - 移除索引按目标引擎官方机制处理，不仅依靠 robots block。
 
-状态码：200 正常；301/308 永久迁移；302/307 临时；404/410 不存在；5xx 服务器问题；软 404 是返回 200 但内容无价值或缺失。
+状态码可帮助定位问题。301/308 表示永久迁移，302/307 表示临时跳转，404/410 可用于确实不存在或已清退的内容，5xx 表示服务器端故障。200 后仍需检查实际内容。页面看起来像错误提示、空白或缺失时，Google 可能判为[软 404](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes)。
 
 ---
 
