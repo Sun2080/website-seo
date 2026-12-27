@@ -1,6 +1,6 @@
 # 官方来源与更新记录
 
-重点复核日期：2026-12-23（北京时间）。本文件为入口，不复制整个网站。规则可能变化；遇到政策、功能、具体数字或账户设置时查原文，注明检查日期及适用范围。
+重点复核日期：Google 2026-12-23；多引擎 2026-12-28（北京时间）。本文件为入口，不复制整个网站。规则可能变化；遇到政策、功能、具体数字或账户设置时查原文，注明检查日期及适用范围。
 
 | 主题 | 官方来源 / 更新关注点 |
 |---|---|
@@ -12,6 +12,10 @@
 | 结构化数据 | [Google 搜索呈现文档](https://developers.google.com/search/docs/appearance/structured-data/search-gallery)。适用资格与 schema.org 语法分别验证。 |
 | 测量 | [搜索效果报告](https://support.google.com/webmasters/answer/7042828)、[URL Inspection](https://support.google.com/webmasters/answer/9012289)、[Web Vitals](https://web.dev/articles/vitals)。实验室与现场、实时测试与索引记录、点击与转化分开。 |
 | Codex | [AGENTS.md 指南](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Skills](https://learn.chatgpt.com/docs/build-skills)。项目规则短；复用方法放 Skill，按需读取资料。用户级及项目级技能范围不同，勿同名重复。 |
+
+## 多引擎来源
+
+百度、Bing、360、搜狗、Yandex、Yahoo、DuckDuckGo 官方入口、可读范围、执行与回归样例集中于 [多搜索引擎手册](search-engines.md)。按需加载。重点核查百度 2026-12-08 [AI 建站搜索助手](https://ziyuan.baidu.com/wiki/3570)、2026-09-15 [AI 流量分析](https://ziyuan.baidu.com/wiki/3519)、[Bing 指南](https://www2.bing.com/webmasters/help/Webmaster-Guidelines-30fba23a)、[IndexNow](https://www.bing.com/indexnow/getstarted)。可读公告不等于本站登录可用，禁止自动安装、授权和提交。
 
 ## 更新流程
 
