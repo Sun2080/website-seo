@@ -1,4 +1,4 @@
-# Website SEO Agent KB · 2.2
+# Website SEO · 2.2
 
 一套给个人网站开发者和 Codex 使用的共享建站/SEO 工程规范。不是重新训练模型，不保证排名；通过简短的项目指令、按需加载的 Skill 和真实验收，减少重复讲解与无效开发。
 
@@ -14,7 +14,7 @@
 
 ## 最省事的接入（Windows / Codex）
 
-先在 GitHub 查看、确认选用此仓库的指定分支或提交。通过 Codex 的 `$skill-installer` 安装已经检查的 `.agents/skills/website-seo`，或从已审核的本地克隆中将整个 `website-seo` 文件夹（包括 references）复制到目标项目 `.agents/skills/website-seo`。不需要安装额外依赖或全量读库。
+中央知识库维护单一稳定主干 main：[Sun2080/website-seo](https://github.com/Sun2080/website-seo)。安装前查看并确认 main 当前版本，或固定已审核的历史提交；不要依赖临时分支。通过 Codex 的 `$skill-installer` 安装已经检查的 `.agents/skills/website-seo`，或从已审核的本地克隆中将整个 `website-seo` 文件夹（包括 references）复制到目标项目 `.agents/skills/website-seo`。不需要安装额外依赖或全量读库。
 
 若希望所有本地网站项目共享，放在用户级 `~/.agents/skills/website-seo`；项目级可指定版本。不要在两个层级重复安装同名技能。具体路径依照 [Codex Skill 文档](https://learn.chatgpt.com/docs/build-skills)。安装后通过 Skill 列表确认可见，必要时重新启动 Codex；未做本地验证不能宣称安装成功。
 
@@ -43,7 +43,7 @@
 
 V2.1 新增 [反馈规范](.agents/skills/website-seo/references/feedback.md)。实际发现规则错误、漏检、冲突或反复出现的可复用阻塞时，让 Codex 在目标项目的 `docs/seo-feedback.md` 记录脱敏证据。正常授权提交时同步，不另开仓库，不为反馈擅自推送。只存在于本地的反馈还不能被远程看到；未同步则在验收报告交接。缺少反馈不证明没有缺陷。
 
-已安装 V2.0/V2.1 的用户：从已审阅的 V2.2 分支/提交或稳定主干更新整个 Skill 文件夹（含 references），先比较版本并保留定制；确认仅一个作用域，刷新并检查 v2.2、enabled。旧项目档案兼容，新增未知字段即可，不自动改站或提交收录。GitHub 更新不自动同步各机器。
+已安装 V2.0/V2.1 的用户：从已审阅的 main 或固定的 V2.2 提交更新整个 Skill 文件夹（含 references），先比较版本并保留定制；确认仅一个作用域，刷新并检查 v2.2、enabled。旧项目档案兼容，新增未知字段即可，不自动改站或提交收录。GitHub 更新不自动同步各机器。
 
 V2.2 将 Google 专属规则与共通规范分开，中文大陆站优先验证百度、必应；国际英文站通常 Google、必应；其余按市场及实际来源选用。
 
