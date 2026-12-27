@@ -9,7 +9,9 @@ project:
   stage: unknown
   audience: unknown
   region_language: unknown
-  target_search_engines: [unknown]
+  primary_devices: [unknown]
+  target_search_engines: [unknown] # 保留旧字段；按实际市场填引擎
+  engine_priority_and_rationale: unknown
   actual_user_task: unknown
   main_conversion: unknown
   revenue_model: unknown
@@ -31,7 +33,18 @@ seo:
   structured_data: unknown
   locale_policy: unknown
   existing_redirects_and_migration_scope: unknown
-  current_index_and_gsc_availability: unknown
+  current_index_and_gsc_availability: unknown # 旧字段，只代表 Google
+  engine_evidence: # 每个目标引擎单独填一条
+    - engine: unknown
+      priority: unknown # P1 / P2 / observe
+      region_devices: unknown
+      site_property_and_access: unknown
+      verified_crawler_or_diagnostics: unknown
+      submission_method_quota_and_status: unknown
+      actual_index_status_and_date: unknown
+      performance_and_conversion_baseline: unknown
+      report_scope: unknown
+  mainland_connectivity_and_resources: unknown
   data_baseline_and_date: unknown
   priority_user_intents: [unknown]
   decision_evidence: unknown
@@ -49,3 +62,5 @@ knowledge:
 ```
 
 首次接入：只读查项目事实，列未确认项，保留原 AGENTS.md。不能把用户还未确定的价格、上线日期、域名、国家、流量或目标记为既定事实。
+
+引擎选择见 [多搜索引擎手册](search-engines.md)。依据、日期和各平台实际抓取、提交、索引证据独立记录。旧档案兼容，保留已确认事实，新增未知字段即可，不自动提交。
