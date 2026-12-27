@@ -12,41 +12,308 @@
 - [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)：百度、必应、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
 - [项目档案模板](.agents/skills/website-seo/references/project-profile.md)：只记录目标项目已确认事实。
 
-## 最省事的接入（Windows / Codex）
+## 快速开始
 
-中央知识库维护单一稳定主干 main：[Sun2080/website-seo](https://github.com/Sun2080/website-seo)。安装前查看并确认 main 当前版本，或固定已审核的历史提交；不要依赖临时分支。通过 Codex 的 `$skill-installer` 安装已经检查的 `.agents/skills/website-seo`，或从已审核的本地克隆中将整个 `website-seo` 文件夹（包括 references）复制到目标项目 `.agents/skills/website-seo`。不需要安装额外依赖或全量读库。
+**推荐方式：把下面的提示词直接发给 Codex，让它自动操作。** 不需要手动逐个下载文件。
 
-若希望所有本地网站项目共享，放在用户级 `~/.agents/skills/website-seo`；项目级可指定版本。不要在两个层级重复安装同名技能。具体路径依照 [Codex Skill 文档](https://learn.chatgpt.com/docs/build-skills)。安装后通过 Skill 列表确认可见，必要时重新启动 Codex；未做本地验证不能宣称安装成功。
+当前知识库版本：**v2.2**。统一从 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 获取稳定版本。已安装的 Skill 不会随 GitHub 更新自动同步。
 
-在每个目标网站现有 `AGENTS.md` 中合并下面几行（保留原有规则）：
+- [安装](#1-安装)：首次使用。
+- [使用](#2-使用)：新建网站、已有网站和 SEO 验收。
+- [更新](#3-更新)：已经安装旧版，升级到最新版。
+- [停用、卸载和恢复](#4-停用卸载和恢复)：不再使用或回退旧版。
+- [手动操作（Windows / Ubuntu）](#5-手动操作windows--ubuntu)：不用安装器也可以完成。
+- [验证与故障排查](#6-验证与故障排查)：确认真正加载正确版本。
+
+## 1. 安装
+
+### 1.1 选择安装范围
+
+| 范围 | 安装目录（目录下直接包含 SKILL.md） | 适用情况 |
+| --- | --- | --- |
+| 用户级（推荐个人开发者） | `~/.agents/skills/website-seo/` | 同一台机器、同一用户的多个网站共用 |
+| 项目级 | `<网站项目根目录>/.agents/skills/website-seo/` | 团队协作、随项目版本管理、固定已审核版本 |
+
+用户级安装通常只需一次，不必在每个网站重复复制。Windows 的 `~` 对应执行 Codex 的用户主目录，例如 `C:\Users\你的用户名`；Ubuntu 例如 `/home/ubuntu`。WSL、虚拟机、远程开发机、不同系统用户和云端工作环境各有自己的文件系统，需要在**实际运行 Codex 的环境**安装。不要把自己的本地路径误当成其他电脑的路径。
+
+Codex 会从当前工作目录向仓库根目录查找项目级技能。不同作用域中同名技能可能同时出现，不会自动合并。因此本项目建议只保留一个实际生效的安装；对于已随项目提交的 Skill，先确认项目维护者同意迁移，再清理重复的副本。共享仓库里的 Skill 不应因为个人使用全局版本而被擅自删除。
+
+### 1.2 首次安装（复制到 Codex）
+
+打开实际开发机上的 Codex 会话，发送：
+
+```text
+请使用 $skill-installer，从 https://github.com/Sun2080/website-seo 的 main 主干
+安装 .agents/skills/website-seo 到当前用户的 ~/.agents/skills/website-seo。
+先检查用户级、当前项目级以及旧安装目录是否已有同名 Skill；已有则不要覆盖，
+报告位置并按 README 的更新流程处理。安装时确认源提交和目录内容；完整复制
+SKILL.md 与 references 下全部文件，不要执行无关脚本。
+若使用安装器脚本，显式将 --dest 指定为用户主目录下的 .agents/skills（父目录），
+避免落入不同的默认安装位置。若安装器不可用，从已审核的仓库克隆手动复制整个 Skill。
+安装完核对实际路径、源提交、文件完整性和版本，并验证 Codex 是否已识别且启用。
+只安装 Skill，不修改任何网站项目、不部署、不提交搜索引擎收录。
+```
+
+如果安装器要求批准网络访问或写入目标目录，请核对实际操作后授权。手动复制方式见第 5 节，无需额外运行时、API Key 或网站依赖。
+
+若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/website-seo`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
+
+### 1.3 当前 v2.2 的正确目录结构
+
+```text
+website-seo/
+├── SKILL.md
+└── references/
+    ├── acceptance.md
+    ├── feedback.md
+    ├── project-profile.md
+    ├── search-engines.md
+    └── sources.md
+```
+
+这是当前版本的 6 个 Markdown 文件（以后版本可能增加文件）。不要只复制 SKILL.md，也不要把整个 GitHub 仓库连同外层目录装进 Skill 目录。安装内容以所选提交中的实际文件为准。
+
+## 2. 使用
+
+### 2.1 首次接入一个网站
+
+先进入**目标网站自己的仓库**，而不是在中央知识库中开发网站。打开 Codex 新会话并发送：
+
+```text
+使用 $website-seo，在当前网站项目接入 SEO 规范。
+先确认该 Skill 的实际加载路径和版本，读取与当前任务有关的规则。
+识别技术栈、真实页面、目标市场、语言、设备、现有 SEO 和构建验证方式。
+保留现有 AGENTS.md，合并精简的 SEO 工作约束，创建或补齐 docs/seo-profile.md。
+未知信息写 unknown；给出代表性页面、用户任务和验收证据。
+此次只允许修改接入文档和做只读审计，不修改业务代码，不部署，不迁移 URL，
+不更改 robots 或全局 canonical，不向搜索引擎提交收录。
+```
+
+建议在目标网站已有的 `AGENTS.md` 中合并以下内容，保留它原有的其他规则：
 
 ```md
 ## SEO 与网站交付
-涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时使用 website-seo Skill。
-先检查 docs/seo-profile.md 和已有 SEO，按目标市场、语言、设备及证据选择引擎，未知写 unknown。
-各目标引擎独立验证抓取、提交和实际索引；未经授权不提交或更改平台设置。
-只在明确授权的范围内修改。上线前执行实际项目验收；报告 PASS/FAIL/NOT_RUN/N/A，
-不得将本地检查通过等同于搜索引擎已收录，也不保证排名。
+涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时，使用 website-seo Skill。
+先读取 docs/seo-profile.md 和现有 SEO，按真实目标市场、语言、设备选择搜索引擎，未知写 unknown。
+按当前已安装且审核的 references/acceptance.md 检查适用项；v2.2 包含 G01～G14。
+各目标引擎独立验证实际抓取、提交、索引。未经授权不对外提交或更改平台设置。
+只在明确授权的范围修改；报告 PASS / FAIL / NOT_RUN / N/A，区分本地、预发布和生产结果。
+有事实支持的共享规则缺陷按 references/feedback.md 记录，不虚构流量、排名或收入。
 ```
 
-首次对 Codex 发：
+项目档案使用 [模板](.agents/skills/website-seo/references/project-profile.md)，记录各网站自己的情况；不需要把中央知识库全文复制进 AGENTS.md。规则与项目已有约束相冲突时，先报告冲突，不擅自覆盖。
+
+### 2.2 日常使用（以下提示词任选其一）
+
+**新建网站或开发页面：**
 
 ```text
-使用 $website-seo，在当前网站项目接入 SEO 规范。先识别项目现状并创建或补齐 docs/seo-profile.md，
-保留现有 AGENTS.md，列出代表性 URL/页面类型、用户任务和验收证据。
-这次只做接入与只读审计，不部署、不全站改 URL，不改 robots 或全局 canonical。
+使用 $website-seo，按当前项目的目标用户、搜索意图、网站体验和 SEO 规则，
+实现本次功能并执行适用验收，提供实际命令和证据。不要擅自部署。
 ```
 
-后续普通开发可直接说：“使用 $website-seo，实现这个页面并按规范提交验收。”
+**给现有网站做 SEO 检查：**
+
+```text
+使用 $website-seo，只读审计当前网站。按目标市场检查代表性页面、
+搜索可见性、索引边界、内链、结构化数据、性能和用户体验。
+列出问题、证据、优先级和建议，不修改代码、不提交搜索引擎。
+```
+
+**开发结束验收：**
+
+```text
+使用 $website-seo，按照当前 Skill 的 acceptance.md 执行适用验收；
+v2.2 共 G01～G14。记录构建、测试和浏览器检查的实际结果，
+区分本地检查、生产访问、搜索引擎真实抓取和索引。
+输出 PASS / FAIL / NOT_RUN / N/A、阻塞和下一步，不伪造数据。
+```
+
+桌面客户端可通过技能选择器寻找 website-seo；CLI/IDE 可尝试 `/skills` 或 `$website-seo`。具体入口随客户端版本而异，也可以明确用自然语言要求加载安装好的 Skill。模型可能自动选择技能，但不要依赖每次自动触发。纯后端且不涉及网页展示或抓取的任务无须加载。
+
+### 2.3 国内站和国际站
+
+| 网站 | 一般优先验证 | 其他平台 |
+| --- | --- | --- |
+| 中文大陆站 | 百度、必应 | 360、搜狗等，按实际用户与来源选择 |
+| 国际英文站 | Google、必应 | Yahoo、DuckDuckGo 等，按目标地区和数据选择 |
+| 特定市场、多语言站 | 按每个市场单独决定 | 例如俄语市场的 Yandex |
+
+有实际数据时以用户、设备、地区和来源调整优先级，不因服务器所在地区直接判断目标市场。详情见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。
+
+## 3. 更新
+
+### 3.1 已安装的用户（复制到 Codex）
+
+```text
+请将当前使用的 website-seo Skill 从 https://github.com/Sun2080/website-seo
+的 main 主干更新至最新已审核版本。先识别实际运行环境、现有加载位置、作用域、
+版本和重复安装，检查 main 的新提交及变更。先保存完整旧版备份至所有 Skill 扫描目录之外；
+如有本地定制，比较差异并保留，未解决的冲突先报告，不能静默覆盖。
+完整替换将要升级的 Skill 文件夹（包括 references），不要只更新 SKILL.md 或叠加旧文件。
+保留原有适用的安装范围，只验证本 Skill，不改动其他 Skill。检查新版本、
+提交、文件与源的一致性，刷新技能列表并确认真正加载且启用；
+必要时提示我开启新会话。若安装失败，恢复旧版。只升级 Skill，不改网站业务代码、不部署。
+```
+
+如果没有新版，直接报告当前版本与提交，不必重装。安装器通常拒绝覆盖已存在的目标目录；先在临时目录获取完整新版、验证后再备份并替换，可避免混入旧版文件。备份不要留在 `.agents/skills` 或其他扫描目录内。
+
+想固定某个经过审核的历史版本时，使用指定 Git 提交而非 main，记录提交 SHA；之后再按计划升级。对于普通个人开发，统一使用 main 即可。
+
+### 3.2 已有网站同步接入规范
+
+只更新 Skill 不会自动改写每个网站原有的 `AGENTS.md` 和项目档案。例如 v2.0 / v2.1 的项目可能仍固定旧版或只要求 G01～G12。升级到 v2.2 后，在需要继续使用该技能的**各目标网站会话**中发送：
+
+```text
+检查当前网站 AGENTS.md 中关于 website-seo 的版本和验收范围。
+将旧版引用更新到当前已验证的 Skill；v2.2 的验收项为 G01～G14。
+补充 docs/seo-profile.md 中的目标市场、搜索引擎、真实可达性和各平台证据字段；
+保留其他项目规则、自定义约束和已有事实，不知道的填 unknown。
+只修改接入文档，不改业务代码、不部署、不更改索引策略。
+完成后报告修改、版本、来源提交和验证结果。
+```
+
+若采用项目级安装，应在每个需要更新的项目中执行第 3.1 节并由维护者正常审核提交。其他机器不会因此自动更新用户级 Skill。
+
+## 4. 停用、卸载和恢复
+
+### 4.1 暂时停用（保留文件）
+
+如客户端支持技能启用开关，可关闭 website-seo。也可按 [官方 Skill 文档](https://learn.chatgpt.com/docs/build-skills) 编辑用户 Codex 配置文件（默认 `~/.codex/config.toml`）：
+
+```toml
+[[skills.config]]
+name = "website-seo"
+enabled = false
+```
+
+这是按名称停用所有同名副本；若只停用一个副本，改用 `path` 指向该副本 SKILL.md 的绝对路径，不要在同一配置项同时指定 name 和 path。保留其他配置；检查匹配项及其顺序后重启 Codex。恢复使用时将对应设置改回 enabled = true 或仅移除该停用项。需要停用的范围以实际选择和配置为准。
+
+### 4.2 卸载（复制到 Codex）
+
+```text
+请卸载当前环境中由我安装的 website-seo Skill。先检查实际加载路径、
+用户级和当前项目级是否同时存在，明确卸载范围。仅将已确认的目标 Skill 文件夹
+移出所有技能扫描目录，保存到独立备份目录并记录原路径；
+不删除其他 Skill、项目代码、网站数据库、GitHub 中央仓库或其他用户的文件。
+若项目级副本已经纳入版本控制，先报告影响，不直接删团队共享文件。
+刷新 Skill 列表，验证已卸载的副本不再出现；若仍有其他副本则报告实际情况。
+先保留备份，以便需要时恢复。
+```
+
+如果以后彻底不再使用，可在相关网站中单独移除 AGENTS.md 对 website-seo 的依赖；保留仍有价值的项目 SEO 规则、档案、历史反馈和网页 SEO 实现。卸载技能不等于撤销网站以前的改动，也不会删除已经生成的网站、路由或收录记录。确认无需回退后，再自行删除备份。
+
+### 4.3 回退 / 恢复
+
+从备份目录找出原版本，先将当前版本备份移出扫描目录，再把所选旧版的整个 `website-seo` 文件夹恢复到原安装位置。检查是否存在停用设置，重新开启 Codex 会话，确认加载路径和版本。若项目 AGENTS.md 仍要求新版才有的验收项，需单独处理版本差异；不要声称旧版包含新版检查。
+
+## 5. 手动操作（Windows / Ubuntu）
+
+不想使用 Skill Installer 时，可用文件管理器或 Git。以下步骤针对用户级安装；若需项目级，替换为目标网站项目根目录下的 `.agents/skills`，并检查是否会与用户级副本重复。
+
+### 5.1 下载并核对源
+
+在 GitHub 点击 **Code → Download ZIP** 并解压，或在已安装 Git 的终端运行：
+
+**Windows PowerShell：**
+
+```powershell
+$work = Join-Path $env:TEMP ("website-seo-" + [guid]::NewGuid().ToString())
+git clone --branch main --single-branch https://github.com/Sun2080/website-seo.git $work
+if ($LASTEXITCODE -ne 0) { throw "Clone failed" }
+git -C $work rev-parse HEAD
+$src = Join-Path $work ".agents/skills/website-seo"
+$dest = Join-Path $HOME ".agents/skills/website-seo"
+Get-ChildItem -LiteralPath $src -Recurse -File
+Get-Content -LiteralPath (Join-Path $src "SKILL.md") -TotalCount 12
+```
+
+**Ubuntu / Linux Bash：**
+
+```bash
+work=$(mktemp -d)
+git clone --branch main --single-branch https://github.com/Sun2080/website-seo.git "$work/repo"
+git -C "$work/repo" rev-parse HEAD
+src="$work/repo/.agents/skills/website-seo"
+dest="$HOME/.agents/skills/website-seo"
+find "$src" -type f
+head -n 12 "$src/SKILL.md"
+```
+
+克隆或检查失败时停止，不进行后续复制。核对版本、提交和第 1.3 节的实际文件结构；正式安装前审阅规则。ZIP 方式可把源路径理解为解压后的 `.agents/skills/website-seo`，并在 GitHub 查看对应提交。
+
+### 5.2 首次安装
+
+确认用户级、项目级和旧版目录没有冲突后，在**同一终端**继续执行。目标已存在时停止，不覆盖。
+
+**Windows PowerShell：**
+
+```powershell
+if (Test-Path -LiteralPath $dest) { throw "Already installed; follow update steps" }
+if (-not (Test-Path -LiteralPath (Join-Path $src "SKILL.md"))) { throw "Invalid source" }
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+Copy-Item -LiteralPath $src -Destination $dest -Recurse -ErrorAction Stop
+Get-ChildItem -LiteralPath $dest -Recurse -File
+```
+
+**Ubuntu / Linux Bash：**
+
+```bash
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+  echo "Already installed; follow update steps"
+elif [ -f "$src/SKILL.md" ] && [ -d "$src/references" ]; then
+  mkdir -p "$(dirname "$dest")" && cp -R "$src" "$dest" && find "$dest" -type f
+else
+  echo "Invalid source"
+fi
+```
+
+也可用文件管理器复制整个 `website-seo` 文件夹到相应 skills 父目录。不要使用管理员或 root 权限安装到另一用户的主目录。无需保留临时克隆才能使用该 Skill。
+
+### 5.3 手动更新
+
+1. 按第 5.1 节下载新版并审核。确认实际已加载的旧版目录，比较旧版和新版本地定制差异。
+2. 暂停正在使用该 Skill 的任务。将原目录完整移动到扫描目录之外的备份位置，例如 Windows 的 `%USERPROFILE%\website-seo-backups\`、Ubuntu 的 `~/website-seo-backups/`，在其下用日期和版本区分备份。项目共享副本先确认维护授权。
+3. 在原安装位置执行第 5.2 节的复制操作；若原来采用项目级或其他安装路径，调整 dest 为该确定的路径，不要额外安装一份。
+4. 检查新旧差异和全部文件；可使用 `git diff --no-index` 比较新源和已安装目录（返回 1 代表发现差异），必要时检查文件哈希。自定义修改先审查再合并，不要直接覆盖。完成第 6 节验证；失败则将新版移出、恢复旧版。
+5. 对现有网站执行第 3.2 节的文档接入检查。
+
+### 5.4 手动卸载
+
+在文件管理器中找到实际加载的 Skill 目录。Windows 可在地址栏打开 `%USERPROFILE%\.agents\skills`，Ubuntu 打开 `~/.agents/skills`（隐藏目录需要显示隐藏文件）。项目级另查项目根目录的 `.agents/skills`。**只把经确认的 website-seo 文件夹移动至扫描目录之外的备份文件夹**，不要删除整个 skills 目录。开启新会话，确认该副本不再加载。若曾按第 4.1 节停用，恢复安装时记得检查停用配置。
+
+## 6. 验证与故障排查
+
+新会话中可发送以下只读验证提示词：
+
+```text
+请检查 website-seo Skill 是否在当前环境被 Codex 实际识别并启用。
+报告来源/提交（若可核实）、实际加载路径、SKILL.md 版本、完整 references 清单，
+以及是否存在同名副本或停用配置。明确调用 $website-seo，并只读检查
+acceptance.md 和 search-engines.md，确认当前版本的验收范围和大陆/国际站引擎规则。
+不要修改任何项目或网站，不要伪造验证结果。
+```
+
+| 现象 | 处理 |
+| --- | --- |
+| 技能列表没有 website-seo | 检查实际运行环境、用户主目录、目录嵌套和文件权限；重开会话，必要时重启客户端。 |
+| 显示旧版本或重复出现 | 检查项目级、用户级、旧安装器默认位置（如 ~/.codex/skills）和实际列出的路径。不要假设同名技能自动覆盖。 |
+| 安装器报目标已存在 | 按第 3 节更新，不强行覆盖；备份必须移出扫描目录。 |
+| 已更新文件仍没使用新版验收 | 核对是否实际加载旧副本、有停用项或项目 AGENTS.md 仍锁定旧版；按第 3.2 节处理。 |
+| 出现缺失 references | 重新从同一个已审核提交完整复制 Skill 目录，不拼接不同版本。 |
+| GitHub 无法访问 | 使用可信的已审核本地克隆或 ZIP，不从不明镜像执行安装代码。 |
+| 只看到技能存在，没有版本/启用证据 | 明确加载并检查实际文件；不能将目录存在当成安装验收通过。 |
+
+验收报告至少包含：安装范围、真实路径、版本、可确认的来源提交、文件完整性、是否识别/启用、是否有同名冲突。没有实际环境的检查就标 NOT_RUN；已安装不代表已执行网站验收。
 
 ## 项目反馈与持续维护
 
 V2.1 新增 [反馈规范](.agents/skills/website-seo/references/feedback.md)。实际发现规则错误、漏检、冲突或反复出现的可复用阻塞时，让 Codex 在目标项目的 `docs/seo-feedback.md` 记录脱敏证据。正常授权提交时同步，不另开仓库，不为反馈擅自推送。只存在于本地的反馈还不能被远程看到；未同步则在验收报告交接。缺少反馈不证明没有缺陷。
 
-已安装 V2.0/V2.1 的用户：从已审阅的 main 或固定的 V2.2 提交更新整个 Skill 文件夹（含 references），先比较版本并保留定制；确认仅一个作用域，刷新并检查 v2.2、enabled。旧项目档案兼容，新增未知字段即可，不自动改站或提交收录。GitHub 更新不自动同步各机器。
+V2.2 将 Google 专属规则与共通规范分开，覆盖百度、必应等多个引擎。中央库只维护 main；更新前依据官方资料和真实项目反馈审核，更新后各开发环境按第 3 节同步。没有实质变化则不为版本号而升级。
 
-V2.2 将 Google 专属规则与共通规范分开，中文大陆站优先验证百度、必应；国际英文站通常 Google、必应；其余按市场及实际来源选用。
+平台操作参考：[Codex 官方 Skill 文档](https://learn.chatgpt.com/docs/build-skills) · [官方 Skill Installer 实现](https://github.com/openai/codex/blob/main/codex-rs/skills/src/assets/samples/skill-installer/scripts/install-skill-from-github.py)。本文以 2026-12-28 核对的规则为准，客户端功能与目录可能随版本变化。
 
 ## 验证边界
 
-2.2 提供文字规则、项目模板和可执行验收要求，不包含通用于全部框架的一键扫描器。由目标网站 Codex 按其技术栈落地自动检查，并实际运行。下载量、曝光、排名、购买和转化均须实测；没有数据就写未知，不猜测。原仓库无网站运行时可供测试。
+2.2 提供文字规则、项目模板和可执行验收要求，不包含通用于全部框架的一键扫描器。由目标网站 Codex 按其技术栈落地自动检查，并实际运行。安装和更新只改变 Skill 文件；不会自动修改网站、发布、登录搜索平台或提交收录。下载量、曝光、排名、购买和转化均须实测；没有数据就写未知，不猜测。原仓库无网站运行时可供测试。
