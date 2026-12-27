@@ -2,7 +2,7 @@
 
 用途：给新网站项目的 agent 读取本仓库、吸收通用知识，并固化到目标项目记忆。
 知识库：`https://github.com/Sun2080/website-seo-agent-kb`
-版本：2026-12-23 · 2.1
+版本：2026-12-28 · 2.2
 
 ---
 
@@ -10,8 +10,8 @@
 
 | 文件 | 职责 | 不负责 |
 |---|---|---|
-| `website.md` | 通用建站质量：用户任务、信息架构、文案、组件、浏览器观察、移动端、性能、安全、广告体验。 | Google SEO 细节、项目事实。 |
-| `seo.md` | Google 搜索知识：SEO 事实、红线、抓取索引、内容质量、结构化数据、GSC 诊断、算法更新。 | UI 设计、项目事实、执行提示词。 |
+| `website.md` | 通用建站质量：用户任务、信息架构、文案、组件、浏览器观察、移动端、性能、安全、广告体验。 | 搜索引擎专项细节、项目事实。 |
+| `seo.md` | SEO 通用底座和 Google 专项；其他引擎按 [多引擎手册](.agents/skills/website-seo/references/search-engines.md) 实施。 | UI 设计、项目事实、执行提示词。 |
 | `playbook.md` | 新项目接入流程：如何读取共享知识、生成目标项目记忆、执行审计和交付。 | 不重复 `website.md` / `seo.md` 的正文。 |
 
 原则：共享库是通用知识源；目标项目自己的 `AGENTS.md` 和项目档案才是日常约束。安装独立 Skill 后按需加载，不能保证每次自动触发；SEO 任务应明确调用 `$website-seo`。不要把知识库整个注入每轮对话。
@@ -22,7 +22,7 @@
 
 1. 使用 [README.md](README.md) 中的本地接入方式；明确调用 `website-seo` Skill。需要细节时读取三个原文件或 [验收规范](.agents/skills/website-seo/references/acceptance.md)。
 2. 回到目标项目，确认当前工作区才是目标网站。
-3. 识别项目事实：技术栈、路由、内容源、构建命令、SEO 组件、页面类型、广告/变现状态。
+3. 识别项目事实：技术栈、路由、内容源、构建命令、SEO 组件、页面类型、广告/变现状态；按市场、语言、设备及实际来源选 P1/P2 引擎及理由。
 4. 在目标项目现有 `AGENTS.md` 合并精简规则，不覆盖已有说明；首次接入建立 `docs/seo-profile.md` 记录真实档案。仅在当前任务授权且工作区匹配时写入。
 5. 只把适合当前项目的规则固化进去，不整篇复制共享知识库。
 6. 日常任务优先读取目标项目本地记忆；只有月度更新、知识冲突、用户要求最新时，再回到共享库。
@@ -55,6 +55,9 @@ content:
 
 seo:
   target_search_engines: [unknown]
+  primary_devices: [unknown]
+  engine_priority_and_rationale: unknown
+  engine_evidence: unknown # 按项目档案逐引擎填写
   target_user_intent: unknown
   first_conversion: unknown
   evidence_source_and_date: unknown
@@ -64,7 +67,8 @@ seo:
   robots_policy: unknown
   sitemap: unknown
   structured_data: unknown
-  gsc_data: unknown
+  gsc_data: unknown # 保留旧字段，只代表 Google
+  mainland_connectivity_and_resources: unknown
 
 ads:
   adsense_status: unknown
@@ -92,6 +96,8 @@ do_not:
 
 读取后不要停在总结。请回到当前项目，识别技术栈、路由、页面模板、内容目录、SEO 组件、sitemap、robots.txt、canonical、结构化数据、图片策略、构建命令、广告/AdSense 状态。
 
+识别目标市场、设备及 P1/P2 引擎：大陆中文站百度和必应优先，国际英文站通常 Google、必应优先，按实际数据调整。读多引擎手册，区分各平台权限、提交、抓取和索引；不要默认安装外部 Skill 或提交。
+
 然后在当前项目 AGENTS.md 中合并短规则，并建立 docs/seo-profile.md 记录实际项目事实。只写当前项目真实事实和适用规则；未知写 unknown 或 needs_human_input。
 
 再建立重要页面或模板清单，按用户意图、内容质量、内链结构、技术可索引性、结构化数据、性能体验、广告体验七类审计。
@@ -115,7 +121,7 @@ do_not:
 4. 能从项目确认的事实直接采用；不能确认的标待确认。
 5. 做小而完整的改动，不做无关重构。
 6. 页面/UI 改动要浏览器观察。
-7. SEO 改动要检查抓取、索引、canonical、schema、内链。
+7. SEO 改动要检查抓取、索引、canonical、schema、内链和目标引擎专项。实际平台检查/提交须获授权，按引擎单列。
 8. AdSense/广告相关改动要检查内容优先、误点风险、CLS、隐私/同意提示。
 9. 运行项目已有验证。
 10. 遇到真实共享规则缺陷按 [反馈规范](.agents/skills/website-seo/references/feedback.md) 记录候选；授权写入时追加项目 docs/seo-feedback.md，正常授权提交时同步；只读任务仅报告。维护者核实后集中更新，不能在单项目私自扩张规则。
@@ -160,7 +166,7 @@ do_not:
 
 共享库每月更新一次，建议每月第一个周一。
 
-事件触发更新：Google Core/Spam update、Search Central 重要变更、AdSense/广告政策变化、Core Web Vitals 或 Googlebot 明确变化。
+事件触发更新：目标引擎官方抓取、收录、内容、AI 或站长工具规则变更；Google Core/Spam update、Search Central 重要变更、AdSense/广告政策变化、Core Web Vitals 或 Googlebot 明确变化。
 
 无实质变化时不改正文，只记录已检查，避免制造噪音。维护 Skill 也需同步审查其引用和规则；新规则注明来源、影响和验证方法。定期检查建议不代表已自动设置任务。
 
@@ -170,4 +176,4 @@ do_not:
 - 先验用户真实任务、竞品替代、获取用户的路径；页面类型与意图匹配后再扩展。
 - 新站先实现少量代表性页面和可运行工具；选择一个搜索意图和转化目标试验，不以几百个 URL 作为进展。
 - 现有站先保护已上线页面的基线；发布后分别检查访问/抓取、真实索引、点击与实际任务转化。
-- 每次变更的验收报告写明 PASS / FAIL / NOT_RUN / N/A；不要承诺搜索排名或把测试环境的“可索引”当成 Google 已收录。
+- 每次变更的验收报告写明 PASS / FAIL / NOT_RUN / N/A；不要承诺搜索排名或把测试环境的“可索引”当成任何目标搜索引擎已收录；分别查证。
