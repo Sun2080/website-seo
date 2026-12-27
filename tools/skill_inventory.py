@@ -13,6 +13,12 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import site_records
+
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "website-seo"
@@ -333,7 +339,8 @@ def aggregate(statuses):
 
 
 def inspect_site(site, rows, packages, target, mode):
-    base = dict(root=str(site.root), contexts=[], rules=None, notes=[], impact="待核实")
+    base = dict(root=str(site.root), contexts=[], rules=None, notes=[], impact="待核实",
+                last_check=site_records.read(ROOT, site))
     if site.error:
         return dict(base, status="NOT_RUN", reason=site.error)
     contexts = [inspect_context(cwd, site.root, rows.get(cwd), packages) for cwd in site.cwds]
@@ -414,6 +421,8 @@ def inventory(sites, mode, ref, offline):
         "unconfirmed": sum(not s["contexts"] or any(c["status"] == "NOT_RUN" for c in s["contexts"])
                            for s in checks),
         "review": sum(bool(s["notes"]) for s in checks),
+        "recorded": sum(s["last_check"]["state"] == "recorded" for s in checks),
+        "passed": sum(s["last_check"].get("status") == "PASS" for s in checks),
     }
     return {
         "time": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -437,6 +446,7 @@ def display(result):
     print(f'{result["time"]}  {result["runtime"]}  共 {counts["sites"]} 站')
     print(f'确认启用用户级 {counts["user_enabled"]} 站，启用情况未核实 {counts["unconfirmed"]} 站，'
           f'规则明确引用 {counts["referenced"]} 站')
+    print(f'本机有执行记录 {counts["recorded"]} 站，最近一次所测范围通过 {counts["passed"]} 站')
     print(f'用户级  {version(user)}  {user["files"]} 个文件  {match}  {user["path"]}')
     print(f'对照    {version(target)}  {target["files"]} 个文件  {source}  规则到 {target["gates"]}')
     if not result["workspace"]["matches_target"]:
@@ -448,6 +458,14 @@ def display(result):
         rules = site["rules"]
         policy = rules["state"] if rules else "规则未核实"
         print(f'\n{site["root"]}  {site["status"]}  {site["impact"]}  {policy}')
+        last = site["last_check"]
+        if last["state"] == "recorded":
+            kind = site_records.MODES[last["mode"]]
+            print(f'  最近执行 {last["time"]}  中央库 v{last["version"]}  {kind} {last["pages"]} 页'
+                  f'  {last["status"]}  失败 {last["summary"]["FAIL"]} 项  未测 {last["summary"]["NOT_RUN"]} 项'
+                  f'  旧问题未复核 {last["unverified"]} 项')
+        else:
+            print("  执行记录不可核实" if last["state"] == "invalid" else "  未见本机执行记录")
         if site["reason"]:
             print("  " + site["reason"])
         for context in site["contexts"]:

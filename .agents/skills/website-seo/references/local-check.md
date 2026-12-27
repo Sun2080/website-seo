@@ -15,7 +15,7 @@
   "pages": [
     {
       "path": "/", "expect": "indexable", "canonical": "self",
-      "expected_title": "换算工具", "contains": ["输入长度"],
+      "expected_title": "换算工具", "contains": ["输入长度"], "link_targets": {"使用说明": "/guide"},
       "links": ["/guide"], "in_sitemap": true, "jsonld": true,
       "status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"},
       "html": "<title>换算工具</title><link rel='canonical' href='/'><script type='application/ld+json'>{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\"}</script><label>输入长度<input></label><a href='/guide'>使用说明</a>"
@@ -71,5 +71,9 @@ python3 -B scripts/check_seo.py plan.json --local http://127.0.0.1:8000
 - `robots` 只对照通配组或指定爬虫的同名组，支持普通路径前缀、最长匹配、同长允许优先。路径通配、编码等复杂情况另用目标平台核验。
 - `sitemap` 只处理单个 XML urlset。`in_sitemap` 用 true 要求列入，false 要求排除。每个 url 必须有唯一的直接 loc，图片等扩展元素另计。缺失、重复或无效时整份地图记 FAIL，涉及该地图的样本判断记 NOT_RUN。提供站点地图时自动核对非索引样本和指定其他首选地址的样本是否被误列，其他 URL 不在检查范围内。
 - 文本输出列出问题，`--json` 逐项返回。样本从 1 编号，0 表示清单整体。退出 0 表示本次所测信号通过，1 表示存在 FAIL，2 表示输入或解析错误，3 表示仅有证据缺口 NOT_RUN 和可能的通过项。缺口与失败并存时返回 1。
+
+**多页标题。** 在响应清单顶层加 `"check_headings": true`，检查每个 `indexable` 和 `noindex` HTML 样本的 title 和 H1 是否唯一、非空，并比较跨页重复。有意复用 H1 时加 `"allow_shared_h1": true` 仅关闭跨页 H1 比较。包含 PDF 的清单请单独拆分。旧清单默认保留原有行为。
+
+**关键操作。** `link_targets` 把每个链接的文字与指定目标逐一配对。支持站内绝对路径和完整 HTTP(S) 网址，含查询与片段，外站只比对地址。样本、静态目录和本机模式都可用。文字、重复入口及限制见[关键链接与改版对比](static-check.md)。`--baseline` 也可对比同清单的两次响应检查。
 
 按[验收规范](acceptance.md)补齐其他证据。工具不判全站通过、真实可索引性、实际抓取或收录，不代替浏览器与站长平台。

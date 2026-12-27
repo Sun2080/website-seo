@@ -1,6 +1,6 @@
 # 网站项目接入与日常交付
 
-版本 2.3 · 2026-12-28 · [中央库 main](https://github.com/Sun2080/website-seo)
+版本 2.4 · 2026-12-28 · [中央库 main](https://github.com/Sun2080/website-seo)
 
 ## 先分清工作区
 
@@ -39,7 +39,8 @@
 ## 交付与复盘
 
 - 小改动简报说明解决的任务、改动范围、样本与真实结果、风险和未验证项。需要完整审计时沿用验收规范的表格。保留改前基线，适用检查未跑写 `NOT_RUN` 及原因。
-- 项目已有测试优先。可用 [本地样本检查](.agents/skills/website-seo/references/local-check.md) 辅助复现 HTTP、HTML 和索引指令问题。单条信号通过不能代替真实操作或平台结果。
+- 项目已有测试优先。静态站用[目录检查和改版对比](.agents/skills/website-seo/references/static-check.md)找新增问题，动态站可用[响应样本](.agents/skills/website-seo/references/local-check.md)复现 HTTP、HTML 和索引指令问题。对会影响用户选择的链接，逐一对照文字和目标。单条信号通过不能代替真实操作或平台结果。
+- 在中央仓库需要保留本机结果时，按[多站盘点](README.md#7-多站盘点)使用已登记的入口。单列工具版本、检查时间与覆盖范围，未记录的执行保持未知。
 - 仅在获准后看生产或平台数据。按引擎、设备、地区和同期窗口，分别比较访问、抓取、实际索引、点击和任务完成。证据不足时保留未知。
 - 共享规则缺陷按 [反馈规范](.agents/skills/website-seo/references/feedback.md) 去重。网站自身故障留在该站处理。跨仓库读取和修改都以本次范围为准。
 

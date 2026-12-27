@@ -66,3 +66,32 @@ class Distribution(unittest.TestCase):
             checks = json.loads(result.stdout)["checks"]
             self.assertEqual({c["agent"] for c in checks if c["check"] == "index"},
                              {agent.lower() for agent in json.loads(data)["agents"]})
+            self.assertTrue(any(c["check"] == "link_target[1]" for c in checks))
+
+            static = (copy / "references/static-check.md").read_text("utf-8")
+            rules = static.split("```json\n", 1)[1].split("```", 1)[0]
+            dist = Path(folder) / "dist"
+            (dist / "help").mkdir(parents=True)
+            (dist / "admin.html").write_text("excluded")
+            meta = '<meta name=robots content=noindex>'
+            (dist / "help/index.html").write_text(meta + '<title>使用帮助</title><h1 id=start>帮助</h1>', "utf-8")
+            home = (meta + '<title>首页</title><h1>选择任务</h1><a href="/help/#start">查看帮助</a>'
+                    '<a href="https://service.example/status/">查询进度</a><a href="/login">登录</a>')
+            (dist / "index.html").write_text(home, "utf-8")
+            command = [sys.executable, "-I", str(copy / "scripts/check_seo.py"),
+                       "--static", str(dist), "-", "--json"]
+            def scan(*options):
+                return subprocess.run([*command, *options], input=rules.encode(), cwd=folder,
+                                      capture_output=True, timeout=10)
+            first = scan()
+            self.assertEqual(first.returncode, 0, first.stderr or first.stdout)
+            self.assertEqual(json.loads(first.stdout)["pages"], 2)
+            self.assertIn("v" + json.loads(first.stdout)["version"], (copy / "SKILL.md").read_text("utf-8"))
+            baseline = Path(folder) / "before.json"
+            baseline.write_bytes(first.stdout)
+            (dist / "index.html").write_text(home.replace("status/", "other/"), "utf-8")
+            second = scan("--baseline", str(baseline))
+            self.assertEqual(second.returncode, 1, second.stderr or second.stdout)
+            new, = json.loads(second.stdout)["comparison"]["new"]
+            self.assertEqual(new["check"], "link_target[2]")
+            self.assertFalse(list(copy.rglob("*.pyc")))

@@ -1,6 +1,6 @@
 # seo.md
 
-版本 2.3 · 2026-12-28（Google 专项依据与分项复核日期见[来源记录](.agents/skills/website-seo/references/sources.md)）
+版本 2.4 · 2026-12-28（Google 专项依据与分项复核日期见[来源记录](.agents/skills/website-seo/references/sources.md)）
 职责：搜索流量知识、通用技术底座、Google 专项；其他引擎的官方差异见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。提供事实、红线、诊断流程。
 不负责：通用 UI、项目事实、广告布局、执行提示词。
 

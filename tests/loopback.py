@@ -30,13 +30,15 @@ class LocalTest(unittest.TestCase):
     def test_real_http_local(self):
         text = (SKILL / "references/local-check.md").read_text("utf-8")
         plan = json.loads(text.split("```json\n")[2].split("```", 1)[0])
+        plan["pages"][0]["link_targets"] = {"说明": "/guide", "查询": "https://service.example/status/"}
         plan["pages"].append({"path": "/old", "expect": "redirect", "location": "/new"})
         home_headers = []
         with HTTPServer(("127.0.0.1", 0), Fixture) as server:
             server.samples = {
                 "/robots.txt": (200, [], "User-agent: *\nAllow: /"),
                 "/sitemap.xml": (200, [], "<urlset><url><loc>https://example.test/</loc></url></urlset>"),
-                "/": (200, home_headers, "<title>工具</title><link rel=canonical href=/><a href=/guide>说明</a>"),
+                "/": (200, home_headers, "<title>工具</title><link rel=canonical href=/><a href=/guide>说明</a>"
+                      "<a href='https://service.example/status/'>查询</a>"),
                 "/preview": (200, [("Content-Type", "text/html"), ("X-Robots-Tag", "noindex")], "<title>预览</title>"),
                 "/old": (301, [("Location", "/new")], ""),
             }
@@ -67,9 +69,12 @@ class LocalTest(unittest.TestCase):
                         self.assertEqual({c["check"] for c in home if c["status"] == "PASS"},
                                          {"robots", "status", "sitemap"})
                         self.assertEqual({c["check"] for c in home if c["status"] == "NOT_RUN" and
-                                          c["check"] != "content_type"}, {"title", "canonical", "links", "index"})
+                                          c["check"] != "content_type"}, {"title", "canonical", "links", "index",
+                                                                          "link_target[1]", "link_target[2]"})
                         self.assertFalse(any(sample != 1 for sample, _, _ in failures))
                     else:
+                        self.assertEqual(sum(c["check"].startswith("link_target[") and c["status"] == "PASS"
+                                             for c in checks), 2)
                         self.assertEqual(failures, [(1, "index", "bingbot")] if expected else [])
                     self.assertCountEqual(server.requests, ["/", "/preview", "/old", "/robots.txt", "/sitemap.xml"])
             finally:

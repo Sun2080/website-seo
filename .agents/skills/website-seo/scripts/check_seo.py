@@ -1,33 +1,33 @@
-"""Check a small, explicit set of website responses. See references/local-check.md."""
+"""检查静态目录、离线响应或本机样本，说明见 references/local-check.md。"""
 import argparse
 import http.client
 import json
 import re
 import sys
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, urldefrag, urljoin, urlsplit
 from xml.etree import ElementTree as ET
+
+
+if __name__ == "__main__":
+    # Keep a copied Skill read-only and runnable with python -I.
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import audit_report
+from seo_html import (Document, HeadingChecks, PlanError, escaped, is_origin, normalized, require,
+                      resolve, valid_path, valid_url_text, validate_markup, check_markup,
+                      validate_options, meta_blocks)
 
 
 STATUSES = {
     "indexable": {200}, "noindex": {200}, "protected": {401, 403},
     "gone": {404, 410}, "redirect": {301, 308},
 }
-MARKUP_FIELDS = {"expected_title", "contains", "links", "jsonld"}
+MARKUP_FIELDS = {"expected_title", "contains", "links", "link_targets", "jsonld"}
 HTML_FIELDS = MARKUP_FIELDS | {"canonical", "crawl"}
 PAGE_FIELDS = {"path", "expect", "location", "in_sitemap"} | HTML_FIELDS
 RESPONSE_FIELDS = {"status", "headers", "html"}
 MAX_BODY = 4 * 1024 * 1024
-
-
-class PlanError(ValueError):
-    """A validation message that does not include the user's data."""
-
-
-def require(condition, message="清单字段或类型不符合约定，请对照 local-check.md"):
-    if not condition:
-        raise PlanError(message)
 
 
 def unique_keys(pairs):
@@ -44,31 +44,15 @@ def parse_json(text):
     return json.loads(text, object_pairs_hook=unique_keys, parse_constant=invalid_number)
 
 
-def valid_url_text(value):
-    return (isinstance(value, str) and value.isprintable()
-            and not re.search(r"\s|\\|%(?![0-9a-fA-F]{2})", value))
-
-
-def valid_path(value):
-    return valid_url_text(value) and value.startswith("/") and not value.startswith("//") and "#" not in value
-
-
-def is_origin(value):
-    if not isinstance(value, str) or not re.fullmatch(r"https?://[^/?#@\\\s]+", value):
-        return False
-    parts = urlsplit(value)
-    return bool(parts.hostname) and parts.port != 0 and not value.endswith(":")
-
-
 def validate(plan, local):
-    fields = {"origin", "agents", "pages"} | (set() if local else {"robots", "sitemap"})
+    fields = {"origin", "agents", "pages", "check_headings", "allow_shared_h1"}
+    if not local:
+        fields.update(("robots", "sitemap"))
     require(isinstance(plan, dict) and plan.keys() <= fields)
+    require(type(plan.get("check_headings", False)) is bool)
+    require("allow_shared_h1" not in plan or plan.get("check_headings"))
     require(is_origin(plan.get("origin")), "origin 应为不含路径与凭据的 HTTP(S) 来源")
-    agents = plan.get("agents", ["*"])
-    require(isinstance(agents, list) and agents and
-            all(isinstance(a, str) and re.fullmatch(r"\*|[a-zA-Z0-9_-]+", a) for a in agents),
-            "agents 需提供非空爬虫名称列表")
-    require(len({a.lower() for a in agents}) == len(agents), "agents 存在重复名称")
+    validate_options(plan)
     for field in ("robots", "sitemap"):
         require(isinstance(plan.get(field, ""), str))
     pages = plan.get("pages")
@@ -84,12 +68,7 @@ def validate(plan, local):
         require(isinstance(policy, str) and policy in STATUSES)
         html_page = policy in ("indexable", "noindex")
         require(html_page or not page.keys() & HTML_FIELDS)
-        if "expected_title" in page:
-            require(isinstance(page["expected_title"], str) and page["expected_title"].strip())
-        if "contains" in page:
-            fragments = page["contains"]
-            require(isinstance(fragments, list) and fragments and
-                    all(isinstance(f, str) and f.strip() for f in fragments))
+        validate_markup(page)
         require(policy != "redirect" or "location" in page, "迁移样本需给出 location")
         require("location" not in page or policy in ("redirect", "protected"))
         for key in ("location", "canonical"):
@@ -153,81 +132,6 @@ def collect(plan, local):
         page.update(fetch(port, page["path"]))
 
 
-class Document(HTMLParser):
-    """Extract source markup only. No JS or secondary requests."""
-    IGNORED = {"template", "style", "noscript", "svg"}
-    HEAD_TAGS = {"html", "head", "title", "base", "meta", "link", "style", "script", "noscript", "template"}
-    ALTERNATE_ATTRS = {"hreflang", "lang", "media", "type"}
-    BREAKS = set("address article aside blockquote br dd div dl dt fieldset figcaption figure footer "
-                 "form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table td th tr ul".split())
-
-    def __init__(self, html):
-        super().__init__()
-        self.base = None
-        self.titles, self.robots, self.canonicals, self.links, self.ld = [], [], [], [], []
-        self.text = []
-        self.in_title = self.in_script = self.in_ld = self.body = False
-        self.ignored = 0
-        self.feed(html.removeprefix("\ufeff"))
-        self.close()
-
-    def handle_starttag(self, tag, attrs):
-        # In HTML the body may start without an explicit <body> tag.
-        if not self.ignored and tag not in self.HEAD_TAGS:
-            self.body = True
-        if tag in self.IGNORED:
-            self.ignored += 1
-        if self.ignored:
-            return
-        if tag in self.BREAKS:
-            self.text.append(" ")
-        # HTMLParser returns duplicate attributes in order. Browsers keep the first.
-        attrs = {k: v or "" for k, v in reversed(attrs)}
-        href = attrs.get("href", "").strip()
-        if tag == "base" and self.base is None and "href" in attrs:
-            self.base = href
-        elif tag == "title":
-            self.in_title = True
-            if not self.body:
-                self.titles.append("")
-        elif tag == "meta":
-            self.robots.append((attrs.get("name", "").lower(), attrs.get("content", "")))
-        elif (tag == "link" and not self.body and "canonical" in attrs.get("rel", "").lower().split()
-              and self.ALTERNATE_ATTRS.isdisjoint(attrs)):
-            self.canonicals.append(href)
-        elif tag == "a" and href:
-            self.links.append(href)
-        elif tag == "script":
-            self.in_script = True
-            self.in_ld = attrs.get("type", "").split(";")[0].strip().lower() == "application/ld+json"
-            if self.in_ld:
-                self.ld.append("")
-
-    def handle_endtag(self, tag):
-        if tag in self.IGNORED:
-            self.ignored = max(0, self.ignored - 1)
-        elif self.ignored:
-            return
-        elif tag in self.BREAKS:
-            self.text.append(" ")
-        elif tag == "title":
-            self.in_title = False
-        elif tag == "script":
-            self.in_script = self.in_ld = False
-
-    def handle_data(self, data):
-        if self.ignored:
-            return
-        if self.in_title:
-            if not self.body:
-                self.titles[-1] += data
-        elif self.in_ld:
-            self.ld[-1] += data
-        elif not self.in_script and (self.body or data.strip(" \t\r\n\f")):
-            self.body = True
-            self.text.append(data)
-
-
 def values(page, name):
     for key, value in page.get("headers", {}).items():
         if key.lower() == name:
@@ -235,11 +139,8 @@ def values(page, name):
 
 
 def noindex(page, doc, agent):
-    for name, content in doc.robots:
-        # A value like "max-image-preview: none" is not a standalone "none".
-        content = re.sub(r":\s*", ":", content.lower())
-        if name in ("robots", agent) and {"noindex", "none"} & set(re.split(r"[\s,]+", content)):
-            return "meta"
+    if meta_blocks(doc, agent):
+        return "meta"
     for value in values(page, "x-robots-tag"):
         scope = "*"
         for rule in value.lower().split(","):
@@ -258,37 +159,6 @@ def canonical_headers(page):
             rel = re.search(r';\s*rel\s*=\s*(?:"([^"]*)"|([^;,\s]+))', params, re.I)
             if rel and "canonical" in (rel[1] or rel[2] or "").lower().split():
                 yield dest
-
-
-def escaped(value):
-    # Encode literal Unicode once. Never turn %2F, %3F or %26 into separators.
-    value = quote(value, safe="/%?:@!$&'()*+,;=")
-    return re.sub(r"%[0-9a-fA-F]{2}", lambda m: m[0].upper(), value)
-
-
-def normalized(url):
-    """Comparison key for ordinary HTTP(S) URLs. Never changes what we request."""
-    try:
-        parts = urlsplit(url)
-        host = parts.hostname
-        if not host or parts.scheme not in ("https", "http") or parts.username is not None:
-            return ""
-        if ":" in host:
-            host = f"[{host}]"
-        default = 443 if parts.scheme == "https" else 80
-        if parts.port is not None and parts.port != default:
-            host += f":{parts.port}"
-        return parts._replace(netloc=host, path=escaped(parts.path or "/"), query=escaped(parts.query)).geturl()
-    except ValueError:
-        return ""
-
-
-def resolve(base, href):
-    # A malformed URL must not abort inspection of other pages or links.
-    try:
-        return normalized(urljoin(base, href)) if href else ""
-    except ValueError:
-        return ""
 
 
 def valid_ld(blocks):
@@ -361,10 +231,10 @@ def sitemap_urls(xml):
     return urls
 
 
-def page_evidence(page, local, report):
+def page_evidence(page, local, report, headings=False):
     """Keep HTTP-only evidence usable even when we cannot parse the body."""
     media = {v.split(";", 1)[0].strip().lower() for v in values(page, "content-type")}
-    needs_html = page["expect"] == "indexable" or not MARKUP_FIELDS.isdisjoint(page)
+    needs_html = headings or page["expect"] == "indexable" or not MARKUP_FIELDS.isdisjoint(page)
     # Offline fixtures can provide source HTML without capturing a MIME type.
     # Never sniff markup in a response explicitly served as another type.
     is_html = media == {"text/html"} if media else not local
@@ -380,6 +250,8 @@ def page_evidence(page, local, report):
 
 def audit(plan, local=False):
     rows = []
+    headings = HeadingChecks(plan) if plan.get("check_headings") else None
+    complete_headings = True
     agents = [a.lower() for a in plan.get("agents", ["*"])]
     origin = plan["origin"]
     sample = 0
@@ -412,7 +284,7 @@ def audit(plan, local=False):
         if policy not in ("indexable", "noindex"):
             continue
 
-        html, complete = page_evidence(page, local, report)
+        html, complete = page_evidence(page, local, report, headings is not None)
         doc = Document(html or "")
 
         def markup(check, ok, reason):
@@ -430,15 +302,15 @@ def audit(plan, local=False):
             observed = bool(blocked) == (policy == "noindex") if blocked or complete else None
             report("index", observed, "缺可解析的 HTML 或响应头" if observed is None else
                    (f"{blocked} 含 noindex/none" if blocked else "未发现预期的 noindex/none"), agent)
-        if policy == "indexable" or "expected_title" in page:
+        if headings is not None:
+            complete_headings &= html is not None
+            headings.inspect(sample, doc, page, markup)
+        elif policy == "indexable" or "expected_title" in page:
             title_ok = len(doc.titles) == 1 and bool(doc.titles[0].strip())
             if title_ok and "expected_title" in page:
                 title_ok = doc.titles[0].split() == page["expected_title"].split()
             markup("title", title_ok, "核对原始 title 是否唯一、非空且符合预期")
-        if "contains" in page:
-            text = " ".join("".join(doc.text).split())
-            missing = [i for i, s in enumerate(page["contains"], 1) if " ".join(s.split()) not in text]
-            markup("text", not missing, f"原始 HTML 缺少预期文字，序号 {missing}")
+        check_markup(page, doc, url, markup)
         base = resolve(url, doc.base) or url
         if "canonical" in page:
             target = url if page["canonical"] == "self" else normalized(origin + page["canonical"])
@@ -447,45 +319,68 @@ def audit(plan, local=False):
             ok = bool(targets) and all(v == target for v in targets)
             report("canonical", ok if complete or any(v != target for v in targets) else None,
                    "核对 head 中不带替代属性的 canonical 及 HTTP Link，检查目标、冲突和缺失")
-        if "links" in page:
-            links = {urldefrag(resolve(base, v)).url for v in doc.links if not v.startswith("#")}
-            missing = [i for i, path in enumerate(page["links"], 1) if normalized(origin + path) not in links]
-            markup("links", not missing, f"缺少预期链接，序号 {missing}")
         if doc.ld or "jsonld" in page:
             ok = bool(doc.ld) == page.get("jsonld", True) and valid_ld(doc.ld)
             markup("jsonld", ok, "检查 JSON-LD 是否存在、可解析且为对象或数组")
+    if headings is not None:
+        for sample, name, ok, why in headings.duplicates(complete_headings):
+            report(name, ok, why)
     return rows
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("plan", help="UTF-8 JSON 清单，- 表示标准输入")
-    parser.add_argument("--local", metavar="http://127.0.0.1:PORT", help="显式读取本地测试服务，默认离线")
-    parser.add_argument("--json", action="store_true", help="输出逐项 JSON")
-    args = parser.parse_args(argv)
-    try:
+def parser():
+    result = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    result.add_argument("plan", nargs="?", help="UTF-8 JSON 清单，- 表示标准输入，静态目录可以省略")
+    group = result.add_mutually_exclusive_group()
+    group.add_argument("--static", type=Path, metavar="DIR", help="只读检查静态构建目录")
+    group.add_argument("--local", metavar="http://127.0.0.1:PORT", help="显式读取本地测试服务，默认离线")
+    result.add_argument("--baseline", type=Path, metavar="REPORT", help="与同模式同清单的 --json 报告比较")
+    result.add_argument("--json", action="store_true", help="输出逐项 JSON")
+    return result
+
+
+def run(args):
+    mode = "static" if args.static is not None else "local" if args.local is not None else "offline"
+    require(args.plan is not None or mode == "static", "检查样本需指定 JSON 清单")
+    plan = {}
+    if args.plan is not None:
         text = sys.stdin.read() if args.plan == "-" else Path(args.plan).read_text(encoding="utf-8-sig")
         plan = parse_json(text)
-        validate(plan, args.local is not None)
-        if args.local is not None:
-            collect(plan, args.local)
-        checks = audit(plan, local=args.local is not None)
+    if mode == "static":
+        import static_site
+        origin = static_site.validate(plan)
+    else:
+        validate(plan, mode == "local")
+    scope = audit_report.scope_key(mode, plan)
+    previous = None
+    if args.baseline is not None:
+        previous = parse_json(args.baseline.read_text(encoding="utf-8-sig"))
+        audit_report.validate_baseline(previous, mode, scope)
+    if mode == "static":
+        checks, stats = static_site.scan(args.static, plan, origin)
+        return audit_report.build(mode, scope, stats["html"], checks, previous, stats)
+    if mode == "local":
+        collect(plan, args.local)
+    checks = audit(plan, local=mode == "local")
+    return audit_report.build(mode, scope, len(plan["pages"]), checks, previous)
+
+
+def main(argv=None, *, command=None, execute=run):
+    args = (command or parser()).parse_args(argv)
+    try:
+        result = execute(args)
     except json.JSONDecodeError as exc:
         print(f"JSON 格式错误，行 {exc.lineno} 列 {exc.colno}", file=sys.stderr)
         return 2
-    except (ValueError, OSError, RecursionError, AssertionError) as exc:
-        print("输入或解析错误：", str(exc) if isinstance(exc, PlanError) else type(exc).__name__, file=sys.stderr)
+    except (ValueError, OSError, RecursionError, AssertionError, OverflowError) as exc:
+        print("输入或解析错误", str(exc) if isinstance(exc, PlanError) else type(exc).__name__, file=sys.stderr)
         return 2
-    counts = {s: sum(c["status"] == s for c in checks) for s in ("PASS", "FAIL", "NOT_RUN")}
-    if args.json:
-        print(json.dumps({"summary": counts, "checks": checks}, ensure_ascii=False))
-    else:
-        for row in checks:
-            if row["status"] != "PASS":
-                print("#{sample} {check} {status} {detail}".format(**row), row["agent"] or "")
-        print("样本信号", " ".join(f"{s}={n}" for s, n in counts.items()),
-              "规则组", ",".join(plan.get("agents", ["*"])))
-    return 1 if counts["FAIL"] else (3 if counts["NOT_RUN"] else 0)
+    audit_report.display(result, args.json)
+    if not args.json and result["mode"] != "static":
+        agents = list(dict.fromkeys(c["agent"] for c in result["checks"] if c["agent"]))
+        if agents:
+            print("规则组", ",".join(agents))
+    return {"PASS": 0, "FAIL": 1, "NOT_RUN": 3}[result["status"]]
 
 
 if __name__ == "__main__":

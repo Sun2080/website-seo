@@ -1,4 +1,4 @@
-# Website SEO · 2.3
+# Website SEO · 2.4
 
 给个人网站开发者和 Codex 共用的建站与 SEO 规范。用一份项目档案记录站点事实，按任务选择页面实测、技术检查和搜索平台验证。可独立安装 Skill，无需把整个知识库复制到网站。
 
@@ -13,12 +13,13 @@
 - [项目档案模板](.agents/skills/website-seo/references/project-profile.md)：只记录目标项目已确认事实。
 - [页面实测](.agents/skills/website-seo/references/page-review.md)覆盖工具、导航、数据表、产品与教程的操作和界面验收。
 - [样本检查](.agents/skills/website-seo/references/local-check.md)提供离线和本机 HTTP 两种用法，附可运行示例。
+- [静态目录与改版对比](.agents/skills/website-seo/references/static-check.md)核对标题、可达性、链接目标和改动前后的问题。
 
 ## 快速开始
 
 **推荐方式：把下面的提示词直接发给 Codex，让它自动操作。** 不需要手动逐个下载文件。
 
-本版 **v2.3** 沿用 G01～G14，统一了新旧档案的读取方法，补充公共模板、响应头和爬虫专用指令检查。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
+本版 **v2.4** 沿用 G01～G14，支持检查静态构建目录、核对关键链接文字和目标、比较两次验收。中央仓库可按站保留最近一次检查摘要。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
 
 - [安装](#1-安装)：首次使用。
 - [使用](#2-使用)：新建网站、已有网站和 SEO 验收。
@@ -61,7 +62,7 @@ SKILL.md、references 和 scripts 下的全部文件，不自动执行网站检�
 
 若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/website-seo`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
 
-### 1.3 v2.3 的目录结构
+### 1.3 v2.4 的目录结构
 
 ```text
 website-seo/
@@ -73,12 +74,16 @@ website-seo/
 │   ├── page-review.md
 │   ├── project-profile.md
 │   ├── search-engines.md
-│   └── sources.md
+│   ├── sources.md
+│   └── static-check.md
 └── scripts/
-    └── check_seo.py
+    ├── audit_report.py
+    ├── check_seo.py
+    ├── seo_html.py
+    └── static_site.py
 ```
 
-本版有 8 个 Markdown 文件和 1 个可选运行的 Python 脚本。安装整个 Skill 目录，文件以所选提交为准。中央库的测试和维护文档不需要安装到网站。
+本版有 9 个 Markdown 文件和 4 个 Python 文件。可选检查的入口是 `scripts/check_seo.py`，其余三个模块供入口调用。完整复制 Skill 目录。中央仓库的 tools、测试和维护文档无需安装到网站。
 
 ## 2. 使用
 
@@ -160,6 +165,18 @@ website-seo/
 ```
 
 [脚本用法与完整示例](.agents/skills/website-seo/references/local-check.md)包含预期通过和故意触发失败的对照。默认离线，只有显式指定本机测试端口才会发请求。
+
+### 2.5 静态站检查与改版对比
+
+在已安装的 Skill 目录运行以下命令。第一条无需准备清单。第二、三条展示如何在获准保留本机报告时对比两个版本。
+
+```bash
+python3 -B scripts/check_seo.py --static /work/site/dist
+python3 -B scripts/check_seo.py --static /work/site/dist rules.json --json > before.json
+python3 -B scripts/check_seo.py --static /work/site/dist rules.json --baseline before.json
+```
+
+工具沿站内链接核对页面和片段，检查缺失或重复的标题与 H1，列出从指定入口无法到达的页面。用 `link_targets` 指定“查看帮助”应去哪个地址，能发现两个入口互换网址的问题。见[清单、例外和结果说明](.agents/skills/website-seo/references/static-check.md)。动态站可给响应样本加同样的链接预期，直接比较两次响应检查。
 
 ## 3. 更新
 
@@ -330,7 +347,7 @@ acceptance.md 和 search-engines.md，确认当前版本的验收范围和大陆
 
 ## 7. 多站盘点
 
-在中央仓库配置一次本机清单，以后直接告诉 Codex **“查 SEO 版本”**。也可以运行第一条命令。工具只核对安装和项目约定，不安装、不改站、不访问网站、不读取历史会话。
+在中央仓库配置一次本机清单，以后直接告诉 Codex **“查 SEO 版本”**。也可以运行第一条命令。盘点只读安装、项目约定和本机验收摘要，不改站、不访问网站、不读取历史会话。
 
 ```bash
 python3 -B tools/skill_inventory.py
@@ -340,7 +357,7 @@ python3 -B tools/skill_inventory.py verify --ref HEAD
 
 | 用法 | 能确认什么 |
 |---|---|
-| 默认盘点 | 查看各站入口、开发目录中 Codex 识别和启用的副本，列出版本、同名冲突、项目规则位置与可能过时的引用。 |
+| 默认盘点 | 查看各站安装和启用的副本、版本、同名冲突、项目规则位置、可能过时的引用及最近一次有记录的检查。 |
 | `preflight` | 列出哪些站会受用户级升级影响，以及目标新增、本机多出和内容不同的文件。未找到匹配的旧提交时先核实本机差异。 |
 | `verify` | 升级后逐站核对同一用户级路径是否唯一启用、安装文件是否与目标逐字节一致。项目约定单列，安装核验通过仍可能有旧规则。 |
 
@@ -365,6 +382,21 @@ python3 -B tools/skill_inventory.py verify --ref HEAD
 - [盘点脚本](tools/skill_inventory.py)使用 Python 3.10+、Git 和本机 Codex CLI。通过 [App Server](https://learn.chatgpt.com/docs/app-server) 的 `skills/list` 刷新清单，不发起模型任务。查不到清单或使用 `--offline` 时只报告文件证据，启用状态记 `NOT_RUN`。
 - 在登记的入口和开发目录检查 [AGENTS 约定](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，同层优先读非空的 `AGENTS.override.md`。根据常见写法提示版本和验收范围，特殊措辞、其他目录和自定义指令文件需另核。明确引用不证明某次任务执行过验收。
 - `--json` 输出逐站结果，含本机路径，请勿公开。退出码 0 表示所选检查通过，1 表示发现明确失败，2 表示输入或对照版本异常，3 表示检查未完成。另列的规则提示请在目标网站按授权处理。
+
+### 保留最近一次检查摘要
+
+普通 `check_seo.py` 默认只向终端输出。在中央仓库获准记录检查时可改用 [record_check.py](tools/record_check.py)。它运行**中央仓库工作区**的检查工具，按登记入口和开发目录区分站点，只在本机 `.seo-local/` 更新一份私有摘要。
+
+```bash
+python3 -B tools/record_check.py --site /work/www/beta.test --static /work/www/beta.test/web/public
+python3 -B tools/record_check.py --site /work/www/alpha.test samples.json
+python3 -B tools/skill_inventory.py
+```
+
+使用登记的绝对路径 `root`。静态目录须在所选站点内。离线样本和本机服务的归属由调用人核准。可加 `--config` 指定本机清单。预期、基线和输出选项同上。首次运行与之后重新验收使用相同命令。
+
+- 摘要只存站点和预期的摘要值、执行时间、工具版本、模式、页面数、分项计数和结果。完整报告需另用 `--json` 保存。两个本机私有路径都已由 Git 忽略。
+- 缺记录只表示未见已登记的执行。实际检查失败或未完成也会更新摘要，输入错误不会覆盖旧结果。变更开发目录后单独计算。结果只代表当时的样本和所测信号，启用版本、是否执行、所测范围通过分别显示。盘点命令的退出码仍只描述安装核验。
 
 ## 项目反馈与持续维护
 
