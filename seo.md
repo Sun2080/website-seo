@@ -1,7 +1,7 @@
 # seo.md
 
-版本：2026-12-23（重点复核 Googlebot、结构化数据、AI 搜索和数据诊断；其他基础原则延续原版）
-职责：Google 搜索流量知识。提供 SEO 事实、红线、诊断流程。
+版本：2026-12-28 · 2.2（多搜索引擎补充；Google 专项依据沿用 2026-12-23 核验）
+职责：搜索流量知识、通用技术底座、Google 专项；其他引擎的官方差异见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。提供事实、红线、诊断流程。
 不负责：通用 UI、项目事实、广告布局、执行提示词。
 
 ---
@@ -14,7 +14,9 @@
 
 怀疑本文过期：记录冲突点、链接、日期，回到本仓库集中更新。
 
-维护本文时的权威顺序：
+先根据目标市场、语言、实际设备与引荐选择引擎：大陆中文站优先百度+必应，国际英文站通常 Google+必应；360、搜狗、Yandex/Yahoo/DuckDuckGo 等按市场需求配置。各引擎自己的官方说明优先；不能套用 Google 专属规则。
+
+Google 专项核验的权威顺序：
 
 1. Google Search Central 文档
 2. Google Search Central Blog
@@ -109,7 +111,7 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 
 ---
 
-## 5. 抓取和索引
+## 5. 抓取和索引（共通及 Google 专属标注）
 
 排查顺序：
 
@@ -121,19 +123,19 @@ E-E-A-T 是质量自查，不是单一排名分数。Trust 最重要。
 6. 核心内容是否依赖登录、地区、cookie、交互或 JS。
 7. 是否有内链入口。
 8. sitemap 是否包含需要索引的 URL。
-9. GSC URL Inspection 状态。
+9. 各目标引擎的 URL 检查/抓取诊断、实际索引与已验证爬虫日志（Google 用 GSC，其他按专项手册）。
 
 规则：
 
-- robots.txt 控制抓取，不可靠阻止索引。
-- 移除索引用 `noindex` 或访问控制。
+- Google 等引擎的 robots.txt 主要控制抓取，不可靠阻止索引；实际解释核对各平台。
+- 按目标引擎官方支持方法移除索引，例如 Google 可用 `noindex` 或访问控制。
 - `noindex` 必须让 Googlebot 能抓取到才生效。
-- 不阻止 Googlebot 抓取关键 CSS/JS。
+- 不误阻断目标引擎的关键资源抓取；各引擎指令按支持独立核验。
 - 链接用真实 `<a href>`。
 - 初始 HTML / SSR 尽量包含核心标题、正文、主要链接。
 - 交互后才出现的内容不承载核心 SEO 信息。
 
-Googlebot 文件大小：
+Googlebot 文件大小（Google 专项，不能套给其他爬虫）：
 
 - Googlebot 用于 Google Search 时，常规资源上限为首 2 MB（包含 HTTP 响应头），PDF 为 64 MB；2026-10-29 官方澄清响应头口径。超过限制不等于整页拒绝，后续字节可能未被处理。
 - CSS/JS 分别抓取，不计入父 HTML 的 2MB，但每个资源本身也受限制。
@@ -163,7 +165,7 @@ Robots：
 - 不轻易改 robots.txt。
 - 不阻断核心页面、CSS、JS、关键图片。
 - 不用 robots 隐藏敏感信息。
-- 移除索引不要只 robots block。
+- 移除索引按目标引擎官方机制处理，不仅依靠 robots block。
 
 状态码：200 正常；301/308 永久迁移；302/307 临时；404/410 不存在；5xx 服务器问题；软 404 是返回 200 但内容无价值或缺失。
 
@@ -175,9 +177,9 @@ Schema：
 
 - 优先 JSON-LD。
 - 只标记页面可见、真实、相关内容。
-- 使用 Google 支持的富结果类型。
+- 按目标引擎各自支持类型判断富结果；Google 下文为专项。
 - 不标记虚假评价、不可见 FAQ、无关实体、过期信息。
-- 用 Rich Results Test、Schema Markup Validator、GSC 验证。
+- Google 使用 Rich Results Test、GSC；Schema Markup Validator 验证通用语法。其他引擎按官方支持与实际工具核验。
 
 按当前 Google 搜索呈现文档选择确实适用的类型，如 `Article`、`BreadcrumbList`、`Product`、`VideoObject`、`SoftwareApplication`。schema.org 合法类型不等于 Google 富结果资格。2026-05-07 起 Google 不再展示 FAQ 富结果，随后删除相关文档；保留对用户有用的 FAQ，不为这个富结果新加 `FAQPage`。
 
@@ -187,7 +189,7 @@ CWV：关注真实用户 75 分位。LCP ≤ 2.5s，INP ≤ 200ms，CLS ≤ 0.1�
 
 ---
 
-## 8. AI Features
+## 8. AI Features（Google 专项）
 
 截至 2026-12-23 查阅 Google 12 月版 AI 搜索优化指南：
 
@@ -214,7 +216,7 @@ AI 内容：AI 可辅助研究、提纲、初稿、代码示例、翻译、检�
 
 ---
 
-## 10. GSC 和算法更新
+## 10. GSC 和算法更新（Google 专项）
 
 流量下降诊断：
 
@@ -229,6 +231,8 @@ AI 内容：AI 可辅助研究、提纲、初稿、代码示例、翻译、检�
 
 算法更新日期以 [Google Search Status Dashboard](https://status.search.google.com/) 当期记录为准。Core update 不等于站点被处罚。完成后通常先观察至少一周，再结合相同时间范围、查询、页面、地区和设备分段判断；不要把相关性说成因果。报表缺失、数据延迟、未披露查询都不是零流量。站点改版应记录真实上线时间，验证旧 URL 与内容等价的目标和 HTTP 跳转链，拒绝无关批量跳转。
 
+Baidu/Bing 等按自己的报表覆盖、市场、设备、日期独立观察；实际索引与点击不能用其他引擎报告代替。大陆站还要区分大陆真实访问、平台抓取和服务故障。
+
 业务衡量：搜索展示、点击、真实用户完成任务、购买或询盘分别记录；不能用排名、点击或点击率代替收入。
 
 ---
@@ -237,7 +241,7 @@ AI 内容：AI 可辅助研究、提纲、初稿、代码示例、翻译、检�
 
 固定：每月一次，建议每月第一个周一。
 
-事件触发：Google Core/Spam update 开始或完成；Search Central 更新 AI features、Spam Policies、Googlebot、robots、结构化数据、Search Console、Core Web Vitals。
+事件触发：目标引擎官方抓取、收录、AI、提交或内容规则重要变化；Google Core/Spam update 开始或完成；Search Central 更新 AI features、Spam Policies、Googlebot、robots、结构化数据、Search Console、Core Web Vitals。
 
 不建议周更：基础变化不高，易产生无意义 diff 和上下文噪音。
 
