@@ -32,6 +32,7 @@ class LocalTest(unittest.TestCase):
         plan = json.loads(text.split("```json\n")[2].split("```", 1)[0])
         plan["pages"][0]["link_targets"] = {"说明": "/guide", "查询": "https://service.example/status/"}
         plan["pages"].append({"path": "/old", "expect": "redirect", "location": "/new"})
+        plan["pages"].append({"path": "/protected", "expect": "protected", "forbidden": ["SYNTH_CANARY"]})
         home_headers = []
         with HTTPServer(("127.0.0.1", 0), Fixture) as server:
             server.samples = {
@@ -40,18 +41,23 @@ class LocalTest(unittest.TestCase):
                 "/": (200, home_headers, "<title>工具</title><link rel=canonical href=/><a href=/guide>说明</a>"
                       "<a href='https://service.example/status/'>查询</a>"),
                 "/preview": (200, [("Content-Type", "text/html"), ("X-Robots-Tag", "noindex")], "<title>预览</title>"),
+                "/protected": (403, [], "access denied"),
                 "/old": (301, [("Location", "/new")], ""),
             }
             thread = Thread(target=server.serve_forever, args=(0.02,), daemon=True)
             thread.start()
             try:
-                for expected, mime, directives in (
-                    (0, "text/html; charset=UTF-8", []),
-                    (1, "text/html", [("X-Robots-Tag", "noimageindex"), ("X-ROBOTS-TAG", "bingbot: noindex")]),
-                    (1, "text/plain", []),
-                    (3, None, []),
+                for expected, mime, directives, private in (
+                    (0, "text/html; charset=UTF-8", [], "denied"),
+                    (1, "text/html", [], "denied <!--SYNTH_CANARY-->"),
+                    (1, "text/html", [("X-Robots-Tag", "noimageindex"), ("X-ROBOTS-TAG", "bingbot: noindex")], "denied"),
+                    (1, "text/plain", [], "denied"),
+                    (3, None, [], "denied"),
+                    (3, "text/html; charset=GBK", [], "denied"),
+                    (3, "text/html", [("Content-Encoding", "gzip")], "denied"),
                 ):
                     server.requests = []
+                    server.samples["/protected"] = (403, [], private)
                     home_headers[:] = [("Content-Type", mime)] if mime else []
                     home_headers.extend(directives)
                     result = subprocess.run(
@@ -62,7 +68,14 @@ class LocalTest(unittest.TestCase):
                     self.assertEqual(result.returncode, expected, result.stderr or result.stdout)
                     checks = json.loads(result.stdout)["checks"]
                     failures = [(c["sample"], c["check"], c["agent"]) for c in checks if c["status"] != "PASS"]
-                    if mime in ("text/plain", None):
+                    self.assertNotIn(b"SYNTH_CANARY", result.stdout + result.stderr)
+                    if "SYNTH_CANARY" in private:
+                        self.assertEqual(failures, [(4, "forbidden", None)])
+                    elif "GBK" in (mime or "") or ("Content-Encoding", "gzip") in directives:
+                        self.assertIn((1, "title", None), failures)
+                        self.assertTrue(all(c["status"] == "NOT_RUN" and c["sample"] == 1
+                                            for c in checks if c["status"] != "PASS"))
+                    elif mime in ("text/plain", None):
                         home = [c for c in checks if c["sample"] == 1]
                         self.assertEqual([c["status"] for c in home if c["check"] == "content_type"],
                                          ["FAIL" if mime else "NOT_RUN"])
@@ -75,8 +88,8 @@ class LocalTest(unittest.TestCase):
                     else:
                         self.assertEqual(sum(c["check"].startswith("link_target[") and c["status"] == "PASS"
                                              for c in checks), 2)
-                        self.assertEqual(failures, [(1, "index", "bingbot")] if expected else [])
-                    self.assertCountEqual(server.requests, ["/", "/preview", "/old", "/robots.txt", "/sitemap.xml"])
+                        self.assertEqual(failures, [(1, "index", "bingbot"), (1, "sitemap", None)] if expected else [])
+                    self.assertCountEqual(server.requests, ["/", "/preview", "/old", "/protected", "/robots.txt", "/sitemap.xml"])
             finally:
                 server.shutdown()
                 thread.join()

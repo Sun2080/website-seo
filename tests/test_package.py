@@ -39,6 +39,19 @@ class Distribution(unittest.TestCase):
         resources = {p for p in SKILL.rglob("*") if p.suffix in (".md", ".py")}
         self.assertEqual(visited, resources)
 
+    def test_release_versions_and_gate_numbers_match_the_entry(self):
+        title = (SKILL / "SKILL.md").read_text("utf-8")
+        version = re.search(r"^# .*?v(\d+(?:\.\d+)+)\b", title, re.M)[1]
+        for name in ("README.md", "playbook.md", "website.md", "seo.md"):
+            self.assertRegex((ROOT / name).read_text("utf-8"), r"(?m)^(?:# Website SEO · |版本 )"
+                             + re.escape(version) + r"\b", name)
+        for name in ("acceptance.md", "feedback.md", "search-engines.md"):
+            heading = (SKILL / "references" / name).read_text("utf-8").splitlines()[0]
+            self.assertTrue(heading.endswith("· " + version), name)
+        gates = re.findall(r"^\| (G\d{2}) ", (SKILL / "references/acceptance.md").read_text("utf-8"), re.M)
+        self.assertEqual(gates, [f"G{i:02}" for i in range(1, 15)])
+        self.assertIn(gates[0] + "～" + gates[-1], title)
+
     def test_documented_installation(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         tree = readme.split("```text\nwebsite-seo/\n", 1)[1].split("```", 1)[0]

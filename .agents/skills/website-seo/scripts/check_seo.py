@@ -5,7 +5,6 @@ import json
 import re
 import sys
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 
 if __name__ == "__main__":
@@ -14,9 +13,11 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import audit_report
-from seo_html import (Document, HeadingChecks, PlanError, escaped, is_origin, normalized, require,
-                      resolve, valid_path, valid_url_text, validate_markup, check_markup,
-                      validate_options, meta_blocks)
+from seo_crawl import check_membership, crawl_allowed, inspect_sitemap, robots_groups
+from seo_html import (Document, HeadingChecks, check_canonical, check_markup, check_source_size,
+                      meta_blocks, parse_json,
+                      validate_markup, validate_options)
+from seo_urls import PlanError, is_origin, normalized, request_target, require, resolve, valid_path
 
 
 STATUSES = {
@@ -25,23 +26,9 @@ STATUSES = {
 }
 MARKUP_FIELDS = {"expected_title", "contains", "links", "link_targets", "jsonld"}
 HTML_FIELDS = MARKUP_FIELDS | {"canonical", "crawl"}
-PAGE_FIELDS = {"path", "expect", "location", "in_sitemap"} | HTML_FIELDS
+PAGE_FIELDS = {"path", "expect", "location", "in_sitemap", "forbidden"} | HTML_FIELDS
 RESPONSE_FIELDS = {"status", "headers", "html"}
 MAX_BODY = 4 * 1024 * 1024
-
-
-def unique_keys(pairs):
-    result = dict(pairs)
-    require(len(pairs) == len(result), "JSON 存在重复键")
-    return result
-
-
-def invalid_number(_):
-    raise PlanError("JSON 数值无效")
-
-
-def parse_json(text):
-    return json.loads(text, object_pairs_hook=unique_keys, parse_constant=invalid_number)
 
 
 def validate(plan, local):
@@ -62,27 +49,31 @@ def validate(plan, local):
         allowed = PAGE_FIELDS if local else PAGE_FIELDS | RESPONSE_FIELDS
         require(isinstance(page, dict) and page.keys() <= allowed, f"样本 {i} 字段未知或混用两种模式")
         path, policy = page.get("path"), page.get("expect")
-        require(valid_path(path) and path.isascii() and escaped(path) not in seen,
-                f"样本 {i} 请求路径无效或重复，中文请使用 URL 编码")
-        seen.add(escaped(path))
+        key = normalized(plan["origin"] + path) if valid_path(path) and path.isascii() else None
+        require(key and key not in seen, f"样本 {i} 请求路径无效或重复，中文请使用 URL 编码")
+        if local:
+            # Never silently issue a different GET from the one approved by the caller.
+            quoted = re.sub("%[0-9a-fA-F]{2}", lambda m: m[0].upper(), path)
+            require(quoted == request_target(path), f"样本 {i} 请求路径或查询需先按浏览器规则编码")
+        seen.add(key)
         require(isinstance(policy, str) and policy in STATUSES)
         html_page = policy in ("indexable", "noindex")
         require(html_page or not page.keys() & HTML_FIELDS)
         validate_markup(page)
+        if "forbidden" in page:
+            markers = page["forbidden"]
+            require(isinstance(markers, list) and markers
+                    and all(isinstance(m, str) and m.strip() for m in markers),
+                    "forbidden 仅用非空合成标记列表")
         require(policy != "redirect" or "location" in page, "迁移样本需给出 location")
         require("location" not in page or policy in ("redirect", "protected"))
-        for key in ("location", "canonical"):
-            if key in page:
-                target = page[key]
-                require(valid_path(target) or (key == "canonical" and target == "self"),
-                        f"样本 {i} 需要站内目标路径")
-        for key in ("in_sitemap", "crawl", "jsonld"):
+        if "location" in page:
+            require(valid_path(page["location"]), f"样本 {i} 需要站内目标路径")
+        for key in ("in_sitemap", "crawl"):
             require(key not in page or type(page[key]) is bool)
-        require(not page.get("in_sitemap") or primary(page),
+        require(not page.get("in_sitemap") or primary(page, plan["origin"]),
                 f"样本 {i} 要求将非索引或非首选 URL 列入 sitemap，请核对预期")
         require(policy != "indexable" or page.get("crawl", True))
-        require("links" not in page or (isinstance(page["links"], list)
-                and page["links"] and all(map(valid_path, page["links"]))))
         require("status" not in page or (type(page["status"]) is int and 100 <= page["status"] <= 599))
         require(isinstance(page.get("html", ""), str))
         headers = page.get("headers", {})
@@ -92,12 +83,13 @@ def validate(plan, local):
                     (isinstance(value, list) and value and all(isinstance(v, str) for v in value)))
 
 
-def primary(page):
+def primary(page, origin):
     target = page.get("canonical", "self")
-    return page["expect"] == "indexable" and (target == "self" or escaped(target) == escaped(page["path"]))
+    return (page["expect"] == "indexable" and
+            (target == "self" or normalized(origin + target) == normalized(origin + page["path"])))
 
 
-def fetch(port, path):
+def fetch(port, path, *, include_body=False):
     """Read one local GET. No proxy, cookies, redirects, or discovered URLs."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     result = {}
@@ -108,10 +100,12 @@ def fetch(port, path):
         for key, value in response.getheaders():
             headers.setdefault(key.lower(), []).append(value)
         result.update(status=response.status, headers=headers)
-        if response.status == 200 and response.getheader("Content-Encoding", "identity") == "identity":
+        charset = response.headers.get_content_charset()
+        encoding = response.getheader("Content-Encoding", "identity").strip().lower()
+        if (response.status == 200 or include_body) and encoding == "identity" and charset in (None, "utf-8", "utf8"):
             data = response.read(MAX_BODY + 1)
             if len(data) <= MAX_BODY and not response.length:
-                result["html"] = data.decode("utf-8-sig")
+                result["html"] = data.decode("utf-8")
     except (OSError, http.client.HTTPException, UnicodeError):
         pass  # Preserve partial evidence. Missing observations become NOT_RUN.
     finally:
@@ -129,7 +123,7 @@ def collect(plan, local):
     if any("in_sitemap" in p for p in pages):
         plan["sitemap"] = fetch(port, "/sitemap.xml").get("html")
     for page in pages:
-        page.update(fetch(port, page["path"]))
+        page.update(fetch(port, page["path"], include_body="forbidden" in page))
 
 
 def values(page, name):
@@ -153,84 +147,6 @@ def noindex(page, doc, agent):
     return None
 
 
-def canonical_headers(page):
-    for raw in values(page, "link"):
-        for dest, params in re.findall(r"<([^>]*)>([^<]*)", raw):
-            rel = re.search(r';\s*rel\s*=\s*(?:"([^"]*)"|([^;,\s]+))', params, re.I)
-            if rel and "canonical" in (rel[1] or rel[2] or "").lower().split():
-                yield dest
-
-
-def valid_ld(blocks):
-    try:
-        for block in blocks:
-            obj = parse_json(block)
-            if not isinstance(obj, (dict, list)):
-                return False
-    except (ValueError, RecursionError):
-        return False
-    return True
-
-
-def crawl_allowed(text, path, agent):
-    """Conservative subset: exact agent groups and literal path prefixes."""
-    if text is None or "%" in path or text.lstrip().startswith("<"):
-        return None
-    groups = {}
-    agents = []
-    have_rules = False
-    for raw in text.lstrip("\ufeff").splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        key, sep, value = line.partition(":")
-        key, value = key.strip().lower(), value.strip()
-        if not sep:
-            return None
-        if key == "user-agent":
-            if not re.fullmatch(r"\*|[a-zA-Z0-9_-]+", value):
-                return None
-            if have_rules:
-                agents = []
-                have_rules = False
-            agents.append(value.lower())
-        elif key in ("allow", "disallow"):
-            if not agents:
-                return None
-            have_rules = True
-            for name in agents:
-                groups.setdefault(name, []).append((value, key == "allow"))
-    matches = []
-    for pattern, allow in groups.get(agent, groups.get("*", [])):
-        if not pattern:
-            continue
-        if not re.fullmatch(r"/[!-~]*", pattern) or any(c in pattern for c in "*$%"):
-            return None
-        if path.startswith(pattern):
-            matches.append((len(pattern), allow))
-    return max(matches, default=(0, True))[1]
-
-
-def sitemap_urls(xml):
-    if xml is None or re.search(r"<!DOCTYPE|<!ENTITY", xml, re.I):
-        return None
-    root = ET.fromstring(xml)
-    if root.tag not in ("urlset", "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"):
-        return None
-    prefix = root.tag[:-len("urlset")]
-    urls = set()
-    for entry in root.findall(prefix + "url"):
-        locations = entry.findall(prefix + "loc")
-        if len(locations) != 1 or len(locations[0]):
-            raise ValueError("loc")
-        raw = (locations[0].text or "").strip()
-        loc = normalized(raw) if valid_url_text(raw) else ""
-        if not loc:
-            raise ValueError("loc")
-        urls.add(loc)
-    return urls
-
-
 def page_evidence(page, local, report, headings=False):
     """Keep HTTP-only evidence usable even when we cannot parse the body."""
     media = {v.split(";", 1)[0].strip().lower() for v in values(page, "content-type")}
@@ -248,23 +164,46 @@ def page_evidence(page, local, report, headings=False):
     return html, complete
 
 
+def redirect_results(redirects, samples):
+    """Only classify a chain whose terminal response or cycle is actually known."""
+    verdicts = {}
+    for start in redirects:
+        path = set()
+        node = start
+        while node in redirects and node not in verdicts and node not in path:
+            path.add(node)
+            node = redirects[node]
+        code = samples.get(node, {}).get("status")
+        if node in path:
+            ok = False
+        elif node in verdicts:
+            ok = verdicts[node]
+        elif code is None or 300 <= code < 400:
+            ok = None
+        else:
+            ok = code == 200
+        verdicts.update(dict.fromkeys(path, ok))
+    return verdicts
+
+
 def audit(plan, local=False):
     rows = []
     headings = HeadingChecks(plan) if plan.get("check_headings") else None
     complete_headings = True
     agents = [a.lower() for a in plan.get("agents", ["*"])]
     origin = plan["origin"]
+    samples = {normalized(origin + p["path"]): p for p in plan["pages"]}
+    redirects = {}
+    canonicals = {}
+    blocked_urls, non_primary = set(), set()
+    groups = robots_groups(plan.get("robots"))
     sample = 0
 
     def report(check, ok, reason, agent=None):
         status = "NOT_RUN" if ok is None else ("PASS" if ok else "FAIL")
         rows.append(dict(sample=sample, check=check, agent=agent, status=status, detail="" if ok else reason))
 
-    try:
-        urls = sitemap_urls(plan.get("sitemap"))
-    except (ET.ParseError, ValueError):
-        urls = None
-        report("sitemap", False, "XML 无法解析，或单个 url 未提供唯一有效的直接子元素 loc")
+    urls = inspect_sitemap(plan["sitemap"], origin, report) if "sitemap" in plan else None
 
     for sample, page in enumerate(plan["pages"], 1):
         policy = page["expect"]
@@ -273,19 +212,29 @@ def audit(plan, local=False):
         status = page.get("status")
         report("status", None if status is None else status in codes,
                f"预期 {sorted(codes)}，实测 {status if status is not None else '未知'}")
+        if "forbidden" in page:
+            body = page.get("html")
+            report("forbidden", None if body is None else all(m not in body for m in page["forbidden"]),
+                   "缺少完整 UTF-8 响应体" if body is None else "响应源文中出现禁止返回的合成标记")
         if "location" in page:
             actual = [resolve(url, v) for v in values(page, "location")]
             report("location", actual == [normalized(origin + page["location"])] if "headers" in page else None,
                    "检查首跳 Location 及响应头是否完整")
-        if "in_sitemap" in page or ("sitemap" in plan and not primary(page)):
-            found = url in urls if urls is not None else None
-            report("sitemap", None if found is None else found == page.get("in_sitemap", False),
-                   "缺少可解析的 urlset" if found is None else "样本在 sitemap 中的收录范围与预期不符")
+            if len(actual) == 1 and actual[0] and status in (301, 302, 303, 307, 308):
+                redirects[url] = actual[0].partition("#")[0]
+
         if policy not in ("indexable", "noindex"):
+            if "sitemap" in plan or "in_sitemap" in page:
+                check_membership(url, urls, page, True, report)
             continue
 
         html, complete = page_evidence(page, local, report, headings is not None)
         doc = Document(html or "")
+        if html is not None and policy == "indexable" and "contains" not in page:
+            report("body_text", True if "".join(doc.text).strip() else None,
+                   "没有可确认的正文文字，核对空壳、媒体内容及浏览器渲染")
+        if html is not None and "googlebot" in agents:
+            check_source_size(len(html.encode("utf-8")), agents, report)
 
         def markup(check, ok, reason):
             if html is None:
@@ -295,10 +244,12 @@ def audit(plan, local=False):
 
         for agent in agents:
             if policy == "indexable" or "crawl" in page:
-                allowed = crawl_allowed(plan.get("robots"), page["path"], agent)
+                allowed = crawl_allowed(groups, page["path"], agent)
                 report("robots", None if allowed is None else allowed == page.get("crawl", True),
                        "robots.txt 缺失或规则超出支持范围" if allowed is None else "抓取规则与预期不符", agent)
             blocked = noindex(page, doc, agent)
+            if blocked:
+                blocked_urls.add(url)
             observed = bool(blocked) == (policy == "noindex") if blocked or complete else None
             report("index", observed, "缺可解析的 HTML 或响应头" if observed is None else
                    (f"{blocked} 含 noindex/none" if blocked else "未发现预期的 noindex/none"), agent)
@@ -311,17 +262,34 @@ def audit(plan, local=False):
                 title_ok = doc.titles[0].split() == page["expected_title"].split()
             markup("title", title_ok, "核对原始 title 是否唯一、非空且符合预期")
         check_markup(page, doc, url, markup)
-        base = resolve(url, doc.base) or url
-        if "canonical" in page:
-            target = url if page["canonical"] == "self" else normalized(origin + page["canonical"])
-            targets = [resolve(base, v) for v in doc.canonicals]
-            targets.extend(resolve(url, v) for v in canonical_headers(page))
-            ok = bool(targets) and all(v == target for v in targets)
-            report("canonical", ok if complete or any(v != target for v in targets) else None,
-                   "核对 head 中不带替代属性的 canonical 及 HTTP Link，检查目标、冲突和缺失")
-        if doc.ld or "jsonld" in page:
-            ok = bool(doc.ld) == page.get("jsonld", True) and valid_ld(doc.ld)
-            markup("jsonld", ok, "检查 JSON-LD 是否存在、可解析且为对象或数组")
+        targets = check_canonical(page, doc, url, report, headers=values(page, "link"), complete=complete)
+        alias = any(target and target != url for target in targets)
+        if any(target != url for target in targets):
+            non_primary.add(url)
+        if "sitemap" in plan or "in_sitemap" in page:
+            excluded = (not primary(page, origin) or alias or url in blocked_urls
+                        or status is not None and status != 200)
+            check_membership(url, urls, page, excluded, report)
+        if targets and len(set(targets)) == 1 and targets[0]:
+            canonicals[url] = targets[0]
+
+    # No additional requests. Only draw conclusions about supplied observations.
+    chains = redirect_results(redirects, samples)
+    incomplete = {r["sample"] for r in rows if r["status"] == "NOT_RUN"
+                  and r["check"] in ("index", "canonical", "status")}
+    unknown = {url for i, url in enumerate(samples, 1) if i in incomplete}
+    for sample, url in enumerate(samples, 1):
+        if chains.get(url) is not None:
+            report("redirect_chain", chains[url], "已知跳转形成循环或未到达 200 页面")
+        dest = canonicals.get(url)
+        if dest in samples:
+            target = samples[dest]
+            if dest == url and (dest in blocked_urls or target.get("status") != 200):
+                continue  # Self declarations on intentionally restricted pages are not aliases.
+            ok = (target["expect"] == "indexable" and dest not in blocked_urls
+                  and dest not in non_primary and target.get("status", 200) == 200)
+            report("canonical_target", None if ok and (dest in unknown or url in unknown) else ok,
+                   "首选目标非公开索引页、状态异常、另有首选或响应证据不全")
     if headings is not None:
         for sample, name, ok, why in headings.duplicates(complete_headings):
             report(name, ok, why)
@@ -334,35 +302,45 @@ def parser():
     group = result.add_mutually_exclusive_group()
     group.add_argument("--static", type=Path, metavar="DIR", help="只读检查静态构建目录")
     group.add_argument("--local", metavar="http://127.0.0.1:PORT", help="显式读取本地测试服务，默认离线")
+    result.add_argument("--context", help="可选站点和环境标识，仅计入预期摘要，不填写秘密")
     result.add_argument("--baseline", type=Path, metavar="REPORT", help="与同模式同清单的 --json 报告比较")
     result.add_argument("--json", action="store_true", help="输出逐项 JSON")
     return result
 
 
-def run(args):
+def run(args, *, link_history=None):
     mode = "static" if args.static is not None else "local" if args.local is not None else "offline"
     require(args.plan is not None or mode == "static", "检查样本需指定 JSON 清单")
     plan = {}
     if args.plan is not None:
-        text = sys.stdin.read() if args.plan == "-" else Path(args.plan).read_text(encoding="utf-8-sig")
+        if args.plan == "-":
+            text = sys.stdin.buffer.read().decode("utf-8-sig") if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        else:
+            text = Path(args.plan).read_text(encoding="utf-8-sig")
         plan = parse_json(text)
     if mode == "static":
         import static_site
         origin = static_site.validate(plan)
     else:
         validate(plan, mode == "local")
-    scope = audit_report.scope_key(mode, plan)
+    require(args.context is None or args.context.strip(), "--context 不能为空")
+    scope = audit_report.scope_key(mode, plan, args.context)
     previous = None
     if args.baseline is not None:
         previous = parse_json(args.baseline.read_text(encoding="utf-8-sig"))
-        audit_report.validate_baseline(previous, mode, scope)
+        audit_report.validate_baseline(previous, mode, scope, plan, args.context)
     if mode == "static":
-        checks, stats = static_site.scan(args.static, plan, origin)
-        return audit_report.build(mode, scope, stats["html"], checks, previous, stats)
+        tracked = audit_report.links_to_recheck(previous)
+        if link_history is not None:
+            tracked.update(link_history(scope))
+        checks, stats = static_site.scan(args.static, plan, origin, tracked=tracked)
+        return audit_report.build(mode, scope, stats["html"], checks, previous, stats,
+                                  plan=plan, context=args.context)
     if mode == "local":
         collect(plan, args.local)
     checks = audit(plan, local=mode == "local")
-    return audit_report.build(mode, scope, len(plan["pages"]), checks, previous)
+    return audit_report.build(mode, scope, len(plan["pages"]), checks, previous,
+                              plan=plan, context=args.context)
 
 
 def main(argv=None, *, command=None, execute=run):

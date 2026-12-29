@@ -18,7 +18,7 @@ def sample(**page):
         "robots": "User-agent: *\nAllow: /",
         "pages": [{
             "path": "/tool", "expect": "indexable", "status": 200,
-            "headers": {}, "html": "<title>换算</title>", **page,
+            "headers": {}, "html": "<title>换算</title><p>输入长度</p>", **page,
         }],
     }
 
@@ -53,7 +53,7 @@ class AuditTests(unittest.TestCase):
 
     def test_bot_specific_directives_are_scoped(self):
         doc = sample(headers={"X-ROBOTS-TAG": ["OtherBot: noindex", "noimageindex"]},
-                     html='<title>x</title><meta name="GoogleBot" content="noindex,follow">')
+                     html='<title>x</title><meta name="GoogleBot" content="noindex,follow"><p>正文</p>')
         doc["agents"] = ["Bingbot", "Googlebot"]
         rows = self.check(doc, 1, failed=["index"])
         self.assertEqual([(r["agent"], r["status"]) for r in rows if r["check"] == "index"],
@@ -85,7 +85,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(sum(r["status"] == "FAIL" for r in rows), 2)
 
     def test_title_and_ld_are_checked_in_html(self):
-        self.check(sample(html='<script type="application/ld+json">{</script>'),
+        self.check(sample(html='<script type="application/ld+json">{</script><p>正文</p>'),
                    1, failed=["title", "jsonld"])
 
     def test_docs_example_runs_in_isolation(self):
@@ -164,9 +164,9 @@ class AuditTests(unittest.TestCase):
     def test_jsonld_must_be_strict_and_template_links_do_not_count(self):
         doc = sample(jsonld=True, links=["/doc"],
                      html='<title>About</title><template><a href="/doc">Link</a></template>'
-                          '<script type="application/ld+json">{"a": NaN}</script>')
+                          '<script type="application/ld+json">{"a": NaN}</script><p>正文</p>')
         self.check(doc, 1, failed=["links", "jsonld"])
-        doc["pages"][0]["html"] = "<title>a</title><title>b</title>"
+        doc["pages"][0]["html"] = "<title>a</title><title>b</title><p>正文</p>"
         self.check(doc, 1, failed=["title", "links", "jsonld"])
 
     def test_cli_validates_all_targets_before_any_requests(self):
@@ -199,11 +199,11 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("hidden", out + err)
 
     def test_noindex_directives_do_not_match_parameter_values_or_lose_dates(self):
-        self.check(sample(html='<title>x</title><meta name="robots" content="max-image-preview: none">',
+        self.check(sample(html='<title>x</title><meta name="robots" content="max-image-preview: none"><p>正文</p>',
                           headers={"X-Robots-Tag": "max-image-preview: none"}))
         self.check(sample(headers={"X-Robots-Tag": "unavailable_after: Wed, 25 Jun 2031 15:00:00 PST, noindex"}),
                    1, failed=["index"])
-        self.check(sample(html='<title>x</title><meta name="robots" content="none">'),
+        self.check(sample(html='<title>x</title><meta name="robots" content="none"><p>正文</p>'),
                    1, failed=["index"])
 
     def test_unrelated_invalid_href_does_not_hide_good_links_or_stop_the_batch(self):
@@ -212,7 +212,7 @@ class AuditTests(unittest.TestCase):
         self.check(sample(html=html, links=["/tool"]), 1, failed=["links"])
 
     def test_alias_cannot_enter_the_sitemap(self):
-        doc = sample(canonical="/primary", html="<title>x</title><link rel=canonical href=/primary>")
+        doc = sample(canonical="/primary", html="<title>x</title><link rel=canonical href=/primary><p>正文</p>")
         doc["sitemap"] = "<urlset><url><loc>https://example.test/tool</loc></url></urlset>"
         self.check(doc, 1, failed=["sitemap"])
         doc["pages"][0]["in_sitemap"] = True
@@ -233,7 +233,7 @@ class AuditTests(unittest.TestCase):
         self.check(doc, 3, missing=["title", "text", "index", "jsonld"])
 
     def test_first_attribute_wins_like_the_html_parser_in_a_browser(self):
-        head = '<title>x</title><meta name=robots content="{}" CONTENT="{}">'
+        head = '<title>x</title><meta name=robots content="{}" CONTENT="{}"><p>正文</p>'
         self.check(sample(html=head.format("noindex", "index")), 1, failed=["index"])
         self.check(sample(html=head.format("index", "noindex")))
         self.check(sample(html='<title>x</title><link rel=canonical href=/wrong href=/tool>'
@@ -243,17 +243,17 @@ class AuditTests(unittest.TestCase):
     def test_canonical_must_precede_explicit_or_implied_body(self):
         title = "<title>工具</title>"
         link = '<link rel="canonical" href="/tool">'
-        self.check(sample(html=title + link, canonical="self"))
+        self.check(sample(html=title + link + "<p>正文</p>", canonical="self"))
         self.check(sample(html="<head>" + title + link + "</head><body>工具</body>", canonical="self"))
         self.check(sample(html="<head>" + title + "</head>" + link + "<body>工具</body>", canonical="self"))
         for body in ("<body>", "<main>说明</main>", "<img src=/x>", "已进入正文", "<svg></svg>"):
             with self.subTest(body=body):
-                self.check(sample(html=title + body + link, canonical="self"), 1, failed=["canonical"])
+                self.check(sample(html=title + body + link + "<p>正文</p>", canonical="self"), 1, failed=["canonical"])
 
     def test_alternate_annotations_cannot_satisfy_a_plain_canonical(self):
         for attr in ('hreflang="zh"', 'LANG="zh"', 'media="screen"', 'type="text/html"'):
             with self.subTest(attr=attr):
-                doc = sample(html=f'<title>T</title><link rel=canonical {attr} href=/tool>', canonical="self")
+                doc = sample(html=f'<title>T</title><link rel=canonical {attr} href=/tool><p>正文</p>', canonical="self")
                 doc["agents"] = ["Googlebot"]
                 self.check(doc, 1, failed=["canonical"])
                 doc["pages"][0]["headers"] = {"Link": '<https://example.test/tool>; rel="canonical"'}
@@ -290,10 +290,10 @@ class AuditTests(unittest.TestCase):
                           links=["/%e5%b8%ae%e5%8a%a9?%E8%AF%8D=%E7%A4%BA%E4%BE%8B&lang=zh"]))
         self.check(sample(html='<title>T</title><a href="/%E5%B8%AE%E5%8A%A9">说明</a>',
                           links=["/帮助"]))
-        doc = sample(html='<title>T</title><link rel=canonical href="/帮助">', canonical="self",
+        doc = sample(html='<title>T</title><link rel=canonical href="/帮助"><p>正文</p>', canonical="self",
                      path="/%E5%B8%AE%E5%8A%A9", in_sitemap=True)
         doc["sitemap"] = "<urlset><url><loc>https://EXAMPLE.TEST:443/%e5%b8%ae%e5%8a%a9</loc></url></urlset>"
-        self.check(doc, 3, missing=["robots"])
+        self.check(doc)
         self.check(sample(expect="redirect", status=308, location="/帮助",
                           headers={"Location": "https://example.test/%E5%B8%AE%E5%8A%A9"}))
 
@@ -317,6 +317,73 @@ class AuditTests(unittest.TestCase):
                 self.check(sample(html=html, contains=["计算结果"]), 1, failed=["text"])
                 self.check(sample(html=html, contains=["计算 结果"]))
         self.check(sample(html="<title>T</title>计算<b>结果</b>", contains=["计算结果"]))
+
+    def test_html_self_closing_syntax_does_not_end_raw_text(self):
+        title = "<title>工具</title>"
+        block = "<meta name=robots content=noindex>"
+        task = "<link rel=canonical href=/tool><a href=/file>下载</a>"
+        for tag in ("script", "style"):
+            with self.subTest(tag=tag):
+                start = title + f"<{tag}/>"
+                end = f"</{tag}>"
+                self.check(sample(expect="noindex", html=start + block), 1, failed=["index"])
+                self.check(sample(expect="noindex", html=start + end + block))
+                requirements = dict(canonical="self", contains=["下载"], links=["/file"],
+                                    link_targets={"下载": "/file"})
+                self.check(sample(html=start + task, **requirements), 1,
+                           failed=["canonical", "text", "links", "link_target[1]"])
+                self.check(sample(html=start + task + end + task, **requirements))
+        self.check(sample(html=title + '<script type="application/ld+json"/>{}</script><p>正文</p>',
+                          jsonld=True))
+        self.check(sample(html='<title/>A &amp;amp; B</title><p>正文</p>', expected_title="A &amp; B"))
+
+    def test_hidden_containers_need_real_end_tags(self):
+        title = "<title>工具</title>"
+        task = "<a href=/file>下载</a>"
+        requirements = dict(contains=["下载"], links=["/file"], link_targets={"下载": "/file"})
+        self.check(sample(html=title + "<div hidden/>" + task, **requirements), 1,
+                   failed=["text", "links", "link_target[1]"])
+        self.check(sample(html=title + "<div hidden/></div><img hidden/><br/><svg/>" + task,
+                          **requirements))
+
+    def test_optional_end_tags_restore_visibility_within_their_scope(self):
+        for body in ("<p hidden>旧<p>新", "<p hidden>旧<div>新</div>",
+                     "<section><p hidden>旧</section>新",
+                     "<ul><li aria-hidden=true>旧<li>新</ul>",
+                     "<dl><dt hidden>旧<dd>新</dl>",
+                     "<table><tr><th hidden>旧<td>新</table>",
+                     "<table><tr hidden><td>旧<tr><td>新</table>",
+                     "<table><thead hidden><tr><th>旧<tbody><tr><td>新</table>",
+                     "<select><option hidden>旧<option>新</select>",
+                     "<select><optgroup hidden><option>旧<optgroup><option>新</select>"):
+            with self.subTest(body=body):
+                self.check(sample(html="<title>T</title>" + body, contains=["新"]))
+                self.check(sample(html="<title>T</title>" + body, contains=["旧"]), 1, failed=["text"])
+        nested = "<ul><li hidden>旧<ul><li>仍隐藏</ul><li>新</ul>"
+        self.check(sample(html="<title>T</title>" + nested, contains=["仍隐藏"]), 1, failed=["text"])
+
+    def test_aria_hidden_does_not_disable_clickable_links(self):
+        title = "<title>T</title><p>正文</p>"
+        requirements = dict(links=["/file"], link_targets={"下载": "/file"})
+        for link in ('<a aria-hidden=true href="/file">下载</a>',
+                     '<div aria-hidden=true><a href="/file">下载<i aria-hidden=true>↗</i></a></div>',
+                     '<a href="/file"><span aria-hidden=true>下载</span></a>'):
+            with self.subTest(link=link):
+                self.check(sample(html=title + link, **requirements))
+                duplicate = '<a href="/file">下载</a>' + link.replace("/file", "/wrong")
+                self.check(sample(html=title + duplicate, **requirements), 1, failed=["link_target[1]"])
+                self.check(sample(html=title + link, contains=["下载"]), 1, failed=["text"])
+        self.check(sample(html=title + '<a href="/file">下载<i aria-hidden=true>↗</i></a>'
+                          '<div hidden><a href="/wrong">下载</a></div>', **requirements))
+
+    def test_ignored_content_does_not_hide_host_fragment_ids(self):
+        for tag in ("textarea", "iframe", "svg", "template", "noscript", "noembed", "noframes"):
+            with self.subTest(tag=tag):
+                doc = seo.Document(f'<{tag} id="field"><a id="fake" href="/fake">旧</a></{tag}>'
+                                   '<a href="#field">跳转</a>')
+                self.assertEqual(doc.ids, {"field"})
+                self.assertEqual(doc.links, ["#field"])
+                self.assertEqual(doc.anchors, [("跳转", "#field")])
 
     def test_sitemap_entries_have_exactly_one_direct_page_location(self):
         doc = sample(expect="noindex", headers={"X-Robots-Tag": "noindex"}, in_sitemap=False)

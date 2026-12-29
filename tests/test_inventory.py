@@ -207,6 +207,66 @@ class InventoryTests(unittest.TestCase):
         (self.web / "AGENTS.md").write_text("请不要使用 website-seo。")
         self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示")
 
+    def test_ambiguous_and_negative_instructions_do_not_confirm_use(self):
+        for text in ("不要在本项目使用 website-seo。", "Do not load $website-seo.", "本项目禁止调用 website-seo"):
+            (self.site / "AGENTS.md").write_text(text)
+            self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示")
+        for text in ("不强制使用 website-seo。", "website-seo 仅用于其他项目，本仓库请按原规则。",
+                     "You may use website-seo.", "可选用 $website-seo"):
+            (self.site / "AGENTS.md").write_text(text)
+            self.assertEqual(self.check()["summary"]["referenced"], 0, text)
+        (self.site / "AGENTS.md").write_text("发布前按 website-seo 验收")
+        self.assertEqual(self.check()["summary"]["referenced"], 1)
+
+    def test_negation_precedence_and_clause_scope(self):
+        rules = self.site / "AGENTS.md"
+        for text in ("本项目不得使用 website-seo。", "本站不会使用 website-seo。",
+                     "禁止使用 website-seo，仅供其他项目参考。", "Do not use website-seo. Optional for others."):
+            rules.write_text(text)
+            self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示", text)
+        for text in ("不必使用 website-seo。", "可以使用 website-seo。", "不要求使用 website-seo。"):
+            rules.write_text(text)
+            self.assertEqual(self.check()["summary"]["referenced"], 0, text)
+        for text in ("使用 website-seo 验收，不要求 G14。", "其他项目不要求，本站使用 website-seo。"):
+            rules.write_text(text)
+            self.assertEqual(self.check()["summary"]["referenced"], 1, text)
+
+    def test_explicit_installation_scope_in_site_rules(self):
+        rules = self.site / "AGENTS.md"
+        for scope in ("全局", "用户级", "项目级"):
+            rules.write_text(f"网站开发使用{scope} `website-seo`，按 G01～G14 验收。")
+            self.assertEqual(self.check()["summary"]["referenced"], 1, scope)
+            rules.write_text(f"网站开发不得使用{scope} `website-seo`。")
+            self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示", scope)
+        rules.write_text("使用全局 website-seo。不要使用项目级 website-seo。")
+        self.assertEqual(self.check()["sites"][0]["rules"]["state"], "约定冲突")
+
+    def test_middle_instructions_and_linked_files(self):
+        sub = self.web / "frontend"
+        sub.mkdir()
+        self.rows[sub] = self.rows[self.web]
+        self.write_sites([{"root": str(self.site), "workdir": "web/frontend"}])
+        (self.site / "AGENTS.md").write_text("使用 website-seo")
+        (self.web / "AGENTS.md").write_text("使用 website-seo")
+        (self.web / "AGENTS.override.md").write_text("不要使用 website-seo")
+        self.assertEqual(self.check()["sites"][0]["rules"]["state"], "约定冲突")
+        outside = self.repo / "unrelated"
+        outside.write_text("使用 website-seo v1.0")
+        try:
+            (sub / "AGENTS.md").symlink_to(outside)
+        except OSError:
+            self.skipTest("Links unavailable")
+        result = self.check(code=3)
+        self.assertIsNone(result["sites"][0]["rules"])
+        self.assertIn("项目规则不可读", result["sites"][0]["notes"])
+
+    def test_installed_empty_or_broken_python_cannot_pass(self):
+        for data in [b"", b" # comment only", b"def broken("]:
+            install(self.user, {"scripts/check.py": data})
+            self.assertFalse(self.check(code=1)["user"]["valid"])
+        install(self.user, {"scripts/check.py": b"raise AssertionError('never run installed code')"})
+        self.assertTrue(self.check()["user"]["valid"])
+
     def test_missing_referenced_resource_is_not_a_valid_upgrade_target(self):
         extra = {"SKILL.md": self.draft["SKILL.md"] + b"[guide](references/missing.md)\n"}
         install(self.repo / inv.SKILL, extra)

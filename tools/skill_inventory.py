@@ -1,6 +1,7 @@
 """在中央仓库只读盘点 website-seo，可核对用户级升级前后的状态。"""
 
 import argparse
+import ast
 import json
 import os
 import posixpath
@@ -57,7 +58,11 @@ def site_from(entry):
         return Site(root, None, "入口目录不存在或不可读")
     if Path(pattern) == Path("."):
         return Site(root, root)
-    matches = [p.resolve() for p in root.glob(pattern) if p.is_dir()]
+    matches = [root]
+    for part in Path(pattern).parts:
+        # Never expand a wildcard by walking through a link to another project.
+        matches = [p for folder in matches for p in folder.glob(part)
+                   if not p.is_symlink() and p.is_dir() and p.resolve() == p]
     if len(matches) != 1 or not matches[0].is_relative_to(root):
         return Site(root, None, "开发目录缺失、不唯一或指向站点外")
     return Site(root, matches[0])
@@ -109,7 +114,7 @@ def commit_files(ref):
 def disk_files(directory):
     """Read the package layout only. Flag unrelated entries without opening them."""
     files = {}
-    if not directory.is_dir():
+    if directory.is_symlink() or not directory.is_dir():
         return files
     folders = {"references": ".md", "scripts": ".py"}
 
@@ -146,9 +151,18 @@ def missing_reference(files):
             path = unquote(ref.split("#", 1)[0])
             if path and ":" not in path:
                 target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
-                if files.get(target) is None:
+                if not (files.get(target) or b"").strip():
                     return True
     return False
+
+
+def valid_scripts(files):
+    # Never import or execute discovered scripts. A parse is not a runtime test.
+    try:
+        return all(data and ast.parse(data.decode("utf-8-sig")).body
+                   for name, data in files.items() if name.startswith("scripts/") and name.endswith(".py"))
+    except (ValueError, SyntaxError, RecursionError, OverflowError):
+        return False
 
 
 def info(files):
@@ -157,7 +171,8 @@ def info(files):
     version = re.search(r"^# .+?v(\d+(?:\.\d+)+)\b", entry, re.M)
     gates = re.findall(r"^\|\s*G(\d\d)\b", rules, re.M)
     valid = bool(re.search(r"^name:\s*website-seo\s*$", entry, re.M) and version and gates
-                 and gates == [f"{n:02}" for n in range(1, len(gates) + 1)] and not missing_reference(files))
+                 and gates == [f"{n:02}" for n in range(1, len(gates) + 1)] and not missing_reference(files)
+                 and valid_scripts(files))
     return dict(version=version[1] if version else None, files=len(files),
                 gates=f"G{gates[-1]}" if gates else None, valid=valid)
 
@@ -236,28 +251,48 @@ def instruction_evidence(path, text):
             if limit and evidence and evidence[-1]["line"] == n - 1 and not evidence[-1]["gates"]:
                 evidence[-1]["gates"] = limit[1].upper()
             continue
-        negative = (r"(?:禁用|停用|(?:禁止|不要|不再|无需|不应|不|勿)(?:自动|主动)?(?:使用|启用|安装|调用|加载)"
-                    r"|(?:never|do not) use)\s*(?:全局\s*)?\$?website-seo|website-seo.{0,5}(?:停用|禁用)")
-        if re.search(negative, line):
-            kind = "negative"
-        elif re.search(r"使用|启用|遵循|按|加载|调用|采用|\buse\b|\$website-seo", line):
-            kind = "require"
-        else:
-            kind = "mention"
-        version = re.search(r"website-seo[\s:：()（）*]*v?(\d+(?:\.\d+)+)", line)
-        evidence.append(dict(path=str(path), line=n, kind=kind, version=version[1] if version else None,
-                             gates=limit[1].upper() if limit else None))
+        negative = (r"(?:禁用|停用|(?:禁止|不得|不会|不能|不可|不要|不再|无需|不应|勿|不允许)[^，。；,;]{0,15}|不)"
+                    r"(?:使用|启用|安装|调用|加载)?\s*(?:(?:全局|用户级|项目级)\s*)?\$?website-seo"
+                    r"|(?:never|do not|don't|must not)\s+(?:use|load|enable|install)\s+\$?website-seo"
+                    r"|website-seo.{0,5}(?:停用|禁用)")
+        optional = r"不强制|不要求|不必|可以|可选|酌情|其他项目|仅供参考|\b(?:may|optional|optionally)\b"
+        # A restriction on another task in the same line must not change this instruction.
+        for clause in re.split(r"[，。；,;]|[.!?](?=\s|$)", line):
+            if not re.search(r"(?<![\w-])website-seo(?![\w-])", clause, re.ASCII):
+                continue
+            if re.search(negative, clause):
+                kind = "negative"
+            elif re.search(optional, clause):
+                kind = "mention"
+            elif re.search(r"(?:使用|启用|遵循|按|加载|调用|采用|\b(?:use|load|enable)\b)"
+                           r"\s*(?:(?:全局|用户级|项目级)\s*)?\$?website-seo", clause):
+                kind = "require"
+            else:
+                kind = "mention"
+            version = re.search(r"website-seo[\s:：()（）*]*v?(\d+(?:\.\d+)+)", clause)
+            evidence.append(dict(path=str(path), line=n, kind=kind, version=version[1] if version else None,
+                                 gates=limit[1].upper() if limit else None))
     return evidence
 
 
 def rules_for(site):
     """Collect evidence from instructions, without printing their contents."""
     evidence, profiles = [], []
-    for cwd in site.cwds:
-        if (cwd / "docs/seo-profile.md").is_file():
-            profiles.append(str(cwd / "docs/seo-profile.md"))
+    current = site.root
+    folders = [current]
+    for part in site.workdir.relative_to(site.root).parts:
+        current = current / part
+        folders.append(current)
+    for cwd in folders:
+        if cwd.resolve() != cwd:
+            raise OSError("instruction directory changed")
+        profile = cwd / "docs/seo-profile.md"
+        if profile.resolve() == profile and profile.is_file():
+            profiles.append(str(profile))
         for name in ("AGENTS.override.md", "AGENTS.md"):
             path = cwd / name
+            if path.is_symlink():
+                raise OSError("linked instructions are outside inventory checks")
             if not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8-sig")
@@ -312,9 +347,14 @@ def inspect_context(cwd, root, row, packages):
 
     copies = []
     for directory, fields in sorted(candidates.items()):
-        if directory not in packages:
-            packages[directory] = installed(directory)
-        copies.append(dict(path=str(directory), **fields, **info(packages[directory])))
+        if directory not in folders or (directory not in (USER, LEGACY) and directory.resolve() != directory):
+            known = False
+            data = {}
+        else:
+            if directory not in packages:
+                packages[directory] = installed(directory)
+            data = packages[directory]
+        copies.append(dict(path=str(directory), **fields, **info(data)))
 
     enabled = [p for p in copies if p["enabled"]]
     if not known:
@@ -364,7 +404,7 @@ def inspect_site(site, rows, packages, target, mode):
                 reasons.append("启用路径并非本次用户级目标")
     try:
         rules = rules_for(site)
-    except (OSError, UnicodeError):
+    except (OSError, RuntimeError, UnicodeError):
         base["notes"].append("项目规则不可读")
         status = aggregate([status, "NOT_RUN"])
     else:
@@ -422,7 +462,9 @@ def inventory(sites, mode, ref, offline):
                            for s in checks),
         "review": sum(bool(s["notes"]) for s in checks),
         "recorded": sum(s["last_check"]["state"] == "recorded" for s in checks),
-        "passed": sum(s["last_check"].get("status") == "PASS" for s in checks),
+        "passed": sum(s["last_check"].get("combined") == "PASS" for s in checks),
+        "attention": sum(s["last_check"].get("combined") in ("FAIL", "NOT_RUN")
+                         or s["last_check"]["state"] == "invalid" for s in checks),
     }
     return {
         "time": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -446,7 +488,7 @@ def display(result):
     print(f'{result["time"]}  {result["runtime"]}  共 {counts["sites"]} 站')
     print(f'确认启用用户级 {counts["user_enabled"]} 站，启用情况未核实 {counts["unconfirmed"]} 站，'
           f'规则明确引用 {counts["referenced"]} 站')
-    print(f'本机有执行记录 {counts["recorded"]} 站，最近一次所测范围通过 {counts["passed"]} 站')
+    print(f'本机有执行记录 {counts["recorded"]} 站，各登记范围均通过 {counts["passed"]} 站，需复核 {counts["attention"]} 站')
     print(f'用户级  {version(user)}  {user["files"]} 个文件  {match}  {user["path"]}')
     print(f'对照    {version(target)}  {target["files"]} 个文件  {source}  规则到 {target["gates"]}')
     if not result["workspace"]["matches_target"]:
@@ -460,10 +502,19 @@ def display(result):
         print(f'\n{site["root"]}  {site["status"]}  {site["impact"]}  {policy}')
         last = site["last_check"]
         if last["state"] == "recorded":
-            kind = site_records.MODES[last["mode"]]
-            print(f'  最近执行 {last["time"]}  中央库 v{last["version"]}  {kind} {last["pages"]} 页'
-                  f'  {last["status"]}  失败 {last["summary"]["FAIL"]} 项  未测 {last["summary"]["NOT_RUN"]} 项'
-                  f'  旧问题未复核 {last["unverified"]} 项')
+            print(f'  登记范围汇总 {last["combined"]}，仅代表相应的样本和检查时间')
+            if last["invalid"]:
+                print("  另有无法核实的记录")
+            for row in last["ranges"]:
+                kind = site_records.MODES[row["mode"]]
+                label = row.get("series", "旧版未分范围")[:10]
+                print(f'  {label}  {row["time"]}  中央库 v{row["version"]}  {kind} {row["pages"]} 页'
+                      f'  {row["status"]}  失败 {row["summary"]["FAIL"]} 项  未测 {row["summary"]["NOT_RUN"]} 项'
+                      f'  旧问题未复核 {row["unverified"]} 项')
+                if row.get("max_pages", 0) > row["pages"]:
+                    print(f'    范围缩小，此前最多 {row["max_pages"]} 页')
+                if row.get("open_failure") and row["status"] != "FAIL":
+                    print(f'    历史失败尚未完整复核，原检查项待核 {row["pending_count"]} 项')
         else:
             print("  执行记录不可核实" if last["state"] == "invalid" else "  未见本机执行记录")
         if site["reason"]:
@@ -510,7 +561,7 @@ def main(argv=None):
         print(f"清单、目录或本地 Git 对照版本无法读取（{type(exc).__name__}）", file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(result, ensure_ascii=False))
+        print(json.dumps(result, ensure_ascii=True))
     else:
         display(result)
     return {"PASS": 0, "FAIL": 1, "NOT_RUN": 3}[result["status"]]

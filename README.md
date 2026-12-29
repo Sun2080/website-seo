@@ -1,4 +1,4 @@
-# Website SEO · 2.4
+# Website SEO · 2.5
 
 给个人网站开发者和 Codex 共用的建站与 SEO 规范。用一份项目档案记录站点事实，按任务选择页面实测、技术检查和搜索平台验证。可独立安装 Skill，无需把整个知识库复制到网站。
 
@@ -9,7 +9,7 @@
 - [playbook.md](playbook.md)：项目接入与工作流程。
 - [website-seo Skill](.agents/skills/website-seo/SKILL.md)：可复制的 Codex 技能，含 [验收规范](.agents/skills/website-seo/references/acceptance.md)。
 - [官方参考和变更](.agents/skills/website-seo/references/sources.md)：涉及当前规则时复核，而非盲用旧事实。
-- [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)：百度、必应、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
+- [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)：百度、必应、Google、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
 - [项目档案模板](.agents/skills/website-seo/references/project-profile.md)：只记录目标项目已确认事实。
 - [页面实测](.agents/skills/website-seo/references/page-review.md)覆盖工具、导航、数据表、产品与教程的操作和界面验收。
 - [样本检查](.agents/skills/website-seo/references/local-check.md)提供离线和本机 HTTP 两种用法，附可运行示例。
@@ -19,7 +19,7 @@
 
 **推荐方式：把下面的提示词直接发给 Codex，让它自动操作。** 不需要手动逐个下载文件。
 
-本版 **v2.4** 沿用 G01～G14，支持检查静态构建目录、核对关键链接文字和目标、比较两次验收。中央仓库可按站保留最近一次检查摘要。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
+本版 **v2.5** 沿用 G01～G14。静态检查区分实际文件和声明的 URL，复验下载时保留原目标的非空要求。检查工具会对照已知跳转、首选地址、索引指令与站点地图，显示各信号覆盖页数，滚动比较保留待核问题。中央仓库按站点和范围分别保留摘要。[业务反例](.agents/skills/website-seo/references/page-review.md)和[反向复核](playbook.md#反向复核)用于核实实际交付。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
 
 - [安装](#1-安装)：首次使用。
 - [使用](#2-使用)：新建网站、已有网站和 SEO 验收。
@@ -62,7 +62,7 @@ SKILL.md、references 和 scripts 下的全部文件，不自动执行网站检�
 
 若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/website-seo`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
 
-### 1.3 v2.4 的目录结构
+### 1.3 v2.5 的目录结构
 
 ```text
 website-seo/
@@ -79,11 +79,13 @@ website-seo/
 └── scripts/
     ├── audit_report.py
     ├── check_seo.py
+    ├── seo_crawl.py
     ├── seo_html.py
+    ├── seo_urls.py
     └── static_site.py
 ```
 
-本版有 9 个 Markdown 文件和 4 个 Python 文件。可选检查的入口是 `scripts/check_seo.py`，其余三个模块供入口调用。完整复制 Skill 目录。中央仓库的 tools、测试和维护文档无需安装到网站。
+本版有 9 个 Markdown 文件和 6 个 Python 文件。可选检查的入口是 `scripts/check_seo.py`，其余五个模块供入口调用。完整复制 Skill 目录。中央仓库的 tools、测试和维护文档无需安装到网站。
 
 ## 2. 使用
 
@@ -168,17 +170,28 @@ website-seo/
 
 ### 2.5 静态站检查与改版对比
 
-在已安装的 Skill 目录运行以下命令。第一条无需准备清单。第二、三条展示如何在获准保留本机报告时对比两个版本。
+在已安装的 Skill 目录运行。第一条无需准备清单。后两条用私有目录中的清单和一个新的报告文件对比改版前后产物。请替换示例路径和站点环境代号，在两条命令之间切换构建，报告放在 Skill、网站仓库和构建目录之外。
 
 ```bash
 python3 -B scripts/check_seo.py --static /work/site/dist
-python3 -B scripts/check_seo.py --static /work/site/dist rules.json --json > before.json
-python3 -B scripts/check_seo.py --static /work/site/dist rules.json --baseline before.json
+python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.json --context demo-preprod --json > /work/private/before.json
+python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.json --context demo-preprod --baseline /work/private/before.json
 ```
 
 工具沿站内链接核对页面和片段，检查缺失或重复的标题与 H1，列出从指定入口无法到达的页面。用 `link_targets` 指定“查看帮助”应去哪个地址，能发现两个入口互换网址的问题。见[清单、例外和结果说明](.agents/skills/website-seo/references/static-check.md)。动态站可给响应样本加同样的链接预期，直接比较两次响应检查。
 
+### 2.6 严格复核一次交付
+
+```text
+使用 $website-seo 在当前项目只读复核。先写出能推翻交付结论的具体反例，
+再对照改前有价值的入口与未改动的正常样本。分别核业务结果和搜索证据，
+列实测、影响、未验范围、修复优先级及复验方法。有事实依据再建议扩量。
+不修改文件、不访问生产、不登录平台、不提交收录。
+```
+
 ## 3. 更新
+
+**从 v2.4 更新**时完整替换目录，保留旧报告。新版 `website-seo/2` 校验模式、预期、上下文与逐项结果，旧版基线需用新版重测旧样本。2026-12-30 定版前的 v2.5 工作区报告也需重测，旧目标摘要无法还原查询与下载条件。旧的本机摘要仍展示，不能用一次新样本通过冲销旧失败。
 
 管理多个网站时，先在中央仓库做[升级预检](#7-多站盘点)，更新后用同一提交核验。只查版本无需发送下面的更新提示词。
 
@@ -357,7 +370,7 @@ python3 -B tools/skill_inventory.py verify --ref HEAD
 
 | 用法 | 能确认什么 |
 |---|---|
-| 默认盘点 | 查看各站安装和启用的副本、版本、同名冲突、项目规则位置、可能过时的引用及最近一次有记录的检查。 |
+| 默认盘点 | 查看各站安装和启用的副本、版本、同名冲突、项目规则位置、可能过时的引用及各登记范围最近一次有记录的检查。 |
 | `preflight` | 列出哪些站会受用户级升级影响，以及目标新增、本机多出和内容不同的文件。未找到匹配的旧提交时先核实本机差异。 |
 | `verify` | 升级后逐站核对同一用户级路径是否唯一启用、安装文件是否与目标逐字节一致。项目约定单列，安装核验通过仍可能有旧规则。 |
 
@@ -380,23 +393,26 @@ python3 -B tools/skill_inventory.py verify --ref HEAD
 - `root` 填绝对路径。开发目录不同才填相对路径 `workdir`。允许一个 `*`，须唯一匹配站内目录。缺失、越界或多个匹配时跳过该站并说明原因。
 - 没有清单时可用 `--discover /work/www` 盘点获准父目录的直接子目录及其 `web` 入口，跳过隐藏目录和链接。该次范围替代清单，不自动登记。也可用 `--config 文件名` 指定另一份清单。
 - [盘点脚本](tools/skill_inventory.py)使用 Python 3.10+、Git 和本机 Codex CLI。通过 [App Server](https://learn.chatgpt.com/docs/app-server) 的 `skills/list` 刷新清单，不发起模型任务。查不到清单或使用 `--offline` 时只报告文件证据，启用状态记 `NOT_RUN`。
-- 在登记的入口和开发目录检查 [AGENTS 约定](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，同层优先读非空的 `AGENTS.override.md`。根据常见写法提示版本和验收范围，特殊措辞、其他目录和自定义指令文件需另核。明确引用不证明某次任务执行过验收。
+- 从登记入口到开发目录逐层检查 [AGENTS 约定](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，同层优先读非空的 `AGENTS.override.md`。不跟随符号链接的指令文件。按常见写法区分要求、停用和一般提及，提示版本与验收范围。特殊措辞、其他目录和自定义指令文件需另核。脚本只检查内容和语法，不执行被盘点的代码。明确引用不证明某次任务执行过验收。
 - `--json` 输出逐站结果，含本机路径，请勿公开。退出码 0 表示所选检查通过，1 表示发现明确失败，2 表示输入或对照版本异常，3 表示检查未完成。另列的规则提示请在目标网站按授权处理。
 
-### 保留最近一次检查摘要
+### 按范围保留检查摘要
 
-普通 `check_seo.py` 默认只向终端输出。在中央仓库获准记录检查时可改用 [record_check.py](tools/record_check.py)。它运行**中央仓库工作区**的检查工具，按登记入口和开发目录区分站点，只在本机 `.seo-local/` 更新一份私有摘要。
+普通 `check_seo.py` 默认只向终端输出。在中央仓库获准记录检查时可改用 [record_check.py](tools/record_check.py)。它运行**中央仓库工作区**的检查工具，按登记入口和开发目录区分站点，只在本机 `.seo-local/` 为本次范围更新私有摘要。
 
 ```bash
-python3 -B tools/record_check.py --site /work/www/beta.test --static /work/www/beta.test/web/public
-python3 -B tools/record_check.py --site /work/www/alpha.test samples.json
+python3 -B tools/record_check.py --site /work/www/beta.test --static /work/www/beta.test/web/public --context beta-preview
+python3 -B tools/record_check.py --site /work/www/alpha.test /work/private/samples.json --context alpha-local
 python3 -B tools/skill_inventory.py
 ```
 
 使用登记的绝对路径 `root`。静态目录须在所选站点内。离线样本和本机服务的归属由调用人核准。可加 `--config` 指定本机清单。预期、基线和输出选项同上。首次运行与之后重新验收使用相同命令。
 
-- 摘要只存站点和预期的摘要值、执行时间、工具版本、模式、页面数、分项计数和结果。完整报告需另用 `--json` 保存。两个本机私有路径都已由 Git 忽略。
-- 缺记录只表示未见已登记的执行。实际检查失败或未完成也会更新摘要，输入错误不会覆盖旧结果。变更开发目录后单独计算。结果只代表当时的样本和所测信号，启用版本、是否执行、所测范围通过分别显示。盘点命令的退出码仍只描述安装核验。
+- 同站按模式、预期与 `--context` 分组，静态检查还区分构建目录，本机 HTTP 还区分端口。摘要含站点与范围摘要值、执行时间、中央库版本、模式、页面数、历史最大页数、分项计数及未复核状态。失败项只留站内样本、检查项与爬虫组合的摘要标识，断链则用源页、完整目标和下载条件的组合摘要。盘点仅显示待核数量，不存网址、正文、头或原始参数。完整报告按需另存。`sites.local.json` 和 `.seo-local/` 均被 Git 忽略。
+- `last_check.status` 是最近一次有记录的结果，`ranges` 列出各范围，`combined` 汇总。小样本通过不会覆盖其他范围失败。同范围页数减少、用另一页替换失败页或暂时读不到时也保留历史失败，直至对应样本与检查项复验通过。断链须在原页面重新核到原目标，其他页面的同名文件或其他正常链接不能替代。没有已知失败时，缺口、范围缩小和不可核实的并存记录会使汇总为 NOT_RUN。单独损坏的记录标 invalid，先核实原件，输入错误不覆盖旧记录。
+- `summary.passed` 只计所有登记范围均通过的站，`attention` 统计有失败、缺口或记录异常的站。未登记执行仍为未知。摘要代表当时的样本，无法确定同一 URL 的实际内容、业务交付、全站覆盖或真实收录。改版和问题定位另用完整基线。盘点命令的退出码仍只描述安装核验。
+- 带完整基线首次登记时，摘要会继承尚未复核的旧失败。旧报告中丢失的通过证据只记为待核。多进程可以同时扫描，保存时依次读取、合并和替换摘要。Windows 使用 `.seo-local/.write.lock` 协调写入。
+- 开发目录变更后单独计算。v2.4 旧摘要只读保留，汇总中单列。范围永久退休时由负责人确认替代和遗留问题，再按授权将对应摘要移到扫描目录外单独留档，不能为了汇总通过而清掉失败。
 
 ## 项目反馈与持续维护
 
@@ -408,12 +424,14 @@ V2.2 将 Google 专属规则与共通规范分开，覆盖百度、必应等多�
 
 ## 维护者验证
 
-在中央库根目录运行离线回归。第二条为可选的本机 HTTP 实测，使用临时环回端口和合成数据，结束后关闭。
+在中央库根目录运行离线回归。改动本机请求逻辑时再运行第二条 HTTP 实测，使用临时环回端口和合成数据，结束后关闭。
 
 ```bash
 python3 -B -m unittest discover -s tests -v
 python3 -B tests/loopback.py -v
 ```
+
+正式交付前检查 Git 实际包含的文件。用目标提交创建独立副本，在副本内重新运行离线回归，并逐文件核对第 1.3 节的安装清单。不要把工作区的未跟踪模块补进验证副本。
 
 ## 验证边界
 

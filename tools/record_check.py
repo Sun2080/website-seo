@@ -1,4 +1,4 @@
-"""Run the central checker for one explicitly registered site and keep its latest summary."""
+"""Run the central checker for one explicitly registered site and keep a summary per range."""
 import sys
 from pathlib import Path
 
@@ -26,9 +26,14 @@ def execute(args):
     site = selected[0]
     if args.static is not None and not args.static.resolve().is_relative_to(site.root):
         raise check_seo.PlanError("构建目录须位于所选站点内")
-    result = check_seo.run(args)
+    source = str(args.static.resolve().relative_to(site.root)) if args.static is not None else args.local
+
+    def link_history(scope):
+        return site_records.pending_static(skill_inventory.ROOT, site, source, scope)
+
+    result = check_seo.run(args, link_history=link_history)
     try:
-        site_records.save(skill_inventory.ROOT, site, result)
+        site_records.save(skill_inventory.ROOT, site, result, source)
     except (OSError, ValueError) as exc:
         raise check_seo.PlanError("无法保存本机验收摘要，请检查 .seo-local 目录和已有记录") from exc
     return result
@@ -36,7 +41,7 @@ def execute(args):
 
 def main(argv=None):
     parser = check_seo.parser()
-    parser.description = "运行中央库工作区的检查并更新该站本机摘要，不修改网站或安装目录。"
+    parser.description = "运行中央库工作区的检查并更新该站本机分范围摘要，不修改网站或安装目录。"
     parser.add_argument("--site", required=True, type=Path, help="本机清单中已登记的绝对路径 root")
     parser.add_argument("--config", type=Path, help="默认使用中央库 sites.local.json")
     return check_seo.main(argv, command=parser, execute=execute)

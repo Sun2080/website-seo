@@ -145,6 +145,64 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(report["static"]["max_depth"], 2)
         self.scan({"entries": ["/", "/one.html"], "pages": [{"path": "/tool/index.htm", "contains": ["工具"]}]})
 
+    def test_explicit_index_url_is_not_its_directory_for_url_checks(self):
+        def write_home(url):
+            self.write("index.html", f'<link rel=canonical href="{url}">' + page("首页"))
+            self.write("sitemap.xml", f"<urlset><url><loc>https://example.test{url}</loc></url></urlset>")
+
+        write_home("/")
+        self.write("robots.txt", "User-agent: *\nDisallow: /index.html")
+        rules = dict(origin="https://example.test", expect="indexable", canonical="self",
+                     pages=[dict(path="/", crawl=True, in_sitemap=True)])
+        self.scan(rules)
+        rules["pages"][0]["path"] = "/index.html"
+        bad = self.scan(rules, code=1)
+        self.assertEqual(failures(bad), {("/index.html", k) for k in ("robots", "canonical", "sitemap")})
+        self.assertIn(("sitemap_targets", "NOT_RUN"), {(r["check"], r["status"]) for r in bad["checks"]})
+        write_home("/index.html")
+        self.write("robots.txt", "User-agent: *\nAllow: /")
+        good = self.scan(rules)
+        self.assertEqual({r["path"] for r in good["checks"] if r["check"] in
+                          ("page", "canonical", "canonical_target", "robots", "sitemap")},
+                         {"/index.html", "/sitemap.xml"})
+
+    def test_directory_alias_preserves_base_for_links_and_entry_checks(self):
+        self.write("guide/index.html", '<link rel=canonical href="/guide">' +
+                   page("指南", '<a href="next.html#read">说明</a>'))
+        self.write("next.html", page("说明", '<i id="read"></i>'))
+        rules = {"entries": ["/guide"], "pages": [{"path": "/guide", "canonical": "self",
+                                                   "link_targets": {"说明": "/next.html#read"}}]}
+        self.assertEqual(self.scan(rules)["static"]["reachable"], 2)
+        self.scan({"entries": ["/guide"]})
+        rules["pages"][0]["path"] = "/guide/"
+        self.assertEqual(failures(self.scan(rules, code=1)), {
+            ("/guide/", "canonical"), ("/guide/", "internal_links"),
+            ("/guide/", "link_target[1]"), ("/next.html", "reachable")})
+
+    def test_missing_declared_alias_keeps_identity_when_restored(self):
+        self.write("index.html", page("首页", '<a href="/help/">帮助</a>'))
+        for alias in ("/help", "/help/index.html", "/%68elp/"):
+            with self.subTest(alias=alias):
+                rules = {"pages": [{"path": alias}]}
+                bad = self.scan(rules, code=1)
+                self.assertIn((alias, "page"), failures(bad))
+                restored = self.write("help/index.html", page("帮助"))
+                try:
+                    fixed = self.scan(rules, "--baseline", self.baseline(bad))
+                finally:
+                    restored.unlink()
+                self.assertEqual(fixed["comparison"]["added_pages"], [alias])
+                self.assertIn({"path": alias, "check": "page", "agent": None}, fixed["comparison"]["resolved"])
+
+    def test_missing_default_entry_and_index_sample_restore_together(self):
+        self.write("other.html", page("说明"))
+        rules = {"pages": [{"path": "/index.html"}]}
+        bad = self.scan(rules, code=1)
+        self.write("index.html", page("入口", '<a href="/other.html">说明</a>'))
+        fixed = self.scan(rules, "--baseline", self.baseline(bad))
+        self.assertEqual(fixed["comparison"]["unverified"], [])
+        self.assertEqual(fixed["pages"], 2)
+
     def test_missing_duplicate_and_empty_titles_headings(self):
         self.write("index.html", page("相同 标题", '<a href="/b.html">B</a><a href="c.html">C</a>', "同名"))
         self.write("b.html", page("相同  标题", "<script>'<h1>ignored</h1>'</script>", "同<b>名</b>"))
@@ -191,6 +249,107 @@ class StaticTests(unittest.TestCase):
         self.assertEqual([(r["check"], r["agent"]) for r in checks if r["status"] == "FAIL"],
                          [("meta_index", "googlebot")])
         self.assertFalse({r["check"] for r in checks} & {"status", "robots", "index", "canonical"})
+
+    def test_opt_in_controls_use_only_root_files(self):
+        self.write("index.html", page("首页", '<a href="/preview/">预览</a>'))
+        self.write("preview/index.html", '<meta name=robots content=noindex>' + page("预览"))
+        rules = {"origin": "https://example.test", "expect": "indexable", "agents": ["Bingbot"],
+                 "pages": [{"path": "/", "in_sitemap": True, "crawl": True},
+                           {"path": "/preview/", "expect": "noindex"}]}
+        pending = self.scan(rules, code=3)
+        self.assertEqual({c["check"] for c in pending["checks"] if c["status"] == "NOT_RUN"}, {"robots", "sitemap"})
+        self.write("robots.txt", "User-agent: *\nAllow: /")
+        xml = "<urlset><url><loc>https://example.test/</loc></url></urlset>"
+        self.write("sitemap.xml", xml)
+        self.scan(rules)
+        self.write("robots.txt", "User-agent: Bingbot\nDisallow: /")
+        self.write("sitemap.xml", xml.replace("</urlset>", "<url><loc>https://example.test/preview/</loc></url></urlset>"))
+        self.assertEqual(failures(self.scan(rules, code=1)), {("/", "robots"), ("/preview/", "sitemap")})
+        self.scan({"expect": "indexable", "pages": [{"path": "/preview/", "expect": "noindex"}]})
+        for field in ("in_sitemap", "crawl"):
+            self.scan(dict(rules, pages=[{"path": "/", field: 1}]), code=2)
+
+    def test_static_unmatched_sitemap_targets_cannot_be_silently_accepted(self):
+        self.write("index.html", page("入口"))
+        rules = {"origin": "https://example.test", "pages": [{"path": "/", "in_sitemap": True}]}
+        xml = "<urlset><url><loc>https://example.test/</loc></url><url><loc>https://example.test/lost.html</loc></url></urlset>"
+        self.write("sitemap.xml", xml)
+        report = self.scan(rules, code=3)
+        self.assertEqual([r["check"] for r in report["checks"] if r["status"] == "NOT_RUN"], ["sitemap_targets"])
+        self.write("index.html", page("入口", '<a href="/lost.html">恢复</a>'))
+        self.write("lost.html", page("恢复"))
+        self.scan(rules)
+        self.write("sitemap.xml", xml.replace("example.test", "different.test"))
+        self.scan(rules, code=3)
+
+    def test_linked_control_files_are_never_opened(self):
+        self.write("index.html", page("首页"))
+        target = self.work / "outside"
+        target.write_text("DO NOT READ")
+        try:
+            (self.root / "robots.txt").symlink_to(target)
+            (self.root / "sitemap.xml").symlink_to(target)
+        except OSError:
+            self.skipTest("No symlinks")
+        rules = {"origin": "https://example.test", "pages": [{"path": "/", "crawl": True, "in_sitemap": True}]}
+        with patch.object(static_site, "read_source", wraps=static_site.read_source) as opened:
+            self.scan(rules, code=3)
+            self.assertEqual([c.args[0] for c in opened.call_args_list], [self.root / "index.html"])
+
+    def test_static_implicit_noindex_and_explicit_policies(self):
+        self.write("index.html", '<meta name=robots content=noindex>' + page("预览"))
+        unplanned = self.scan(code=3)
+        self.assertIn("meta_index", {r["check"] for r in unplanned["checks"] if r["status"] == "NOT_RUN"})
+        self.scan({"expect": "noindex"})
+        self.assertIn(("/", "meta_index"), failures(self.scan({"expect": "indexable"}, code=1)))
+        self.write("index.html", page("正常"))
+        self.scan()
+
+    def test_static_canonical_and_ld(self):
+        ld = '<script type="application/ld+json">{}</script>'
+        head = '<link rel=canonical href="/"><title>站点</title>'
+        body = '<h1>网站</h1>'
+        self.write("index.html", head + ld + body)
+        cfg = {"canonical": "self", "pages": [{"path": "/", "jsonld": True}]}
+        self.scan(cfg)
+        self.write("index.html", head + body)
+        self.assertEqual(failures(self.scan(cfg, code=1)), {("/", "jsonld")})
+        self.write("index.html", head + ld.replace("{}", "{") + body)
+        self.assertEqual(failures(self.scan(code=1)), {("/", "jsonld")})
+        self.write("index.html", head.replace('href="/"', 'href="/missing"') + ld + body)
+        self.assertEqual(failures(self.scan(code=1)), {("/", "canonical_target")})
+        self.assertIn(("/", "canonical"), failures(self.scan(cfg, code=1)))
+
+    def test_static_alias_cannot_point_to_noindex_or_a_second_alias(self):
+        self.write("index.html", '<link rel=canonical href="/product/">' +
+                   page("入口", '<a href="/product/">产品</a>'))
+        self.write("product/index.html", page("产品"))
+        plan = {"expect": "indexable", "pages": [{"path": "/", "canonical": "/product/"}]}
+        self.scan(plan)
+        self.write("product/index.html", '<meta name=robots content=noindex>' + page("产品"))
+        plan["pages"].append({"path": "/product/", "expect": "noindex"})
+        self.assertIn(("/", "canonical_target"), failures(self.scan(plan, code=1)))
+        self.write("product/index.html", '<link rel=canonical href="/">' + page("产品"))
+        self.assertEqual(failures(self.scan(code=1)), {("/", "canonical_target"), ("/product/", "canonical_target")})
+
+    def test_alias_target_must_not_have_conflicting_canonicals(self):
+        self.write("index.html", '<link rel=canonical href=/help/>' + page("首页", '<a href="/help/">帮助</a>'))
+        first = '<link rel=canonical href=/help/>'
+        self.write("help/index.html", first + page("帮助"))
+        self.scan()
+        self.write("help/index.html", first + '<link rel=canonical href=/other/>' + page("帮助"))
+        self.assertEqual(failures(self.scan(code=1)), {("/", "canonical_target"), ("/help/", "canonical")})
+
+    def test_well_known_and_empty_download(self):
+        self.write("index.html", page("资源", '<a href="/.well-known/security.txt">安全</a>'
+                                      '<a href="/setup.zip">安装</a>'))
+        self.write(".well-known/security.txt", "synthetic")
+        self.write("setup.zip", b"")
+        report = self.scan(code=1)
+        self.assertEqual(failures(report), {("/", "internal_links")})
+        self.assertIn("空文件", str(report))
+        self.write("setup.zip", b"nonempty")
+        self.scan()
 
     def test_unreadable_page_is_not_a_pass_or_proof_of_orphans(self):
         self.write("index.html", b"\xfe")
@@ -251,8 +410,8 @@ class StaticTests(unittest.TestCase):
         diff = self.scan(None, "--baseline", before, code=1)["comparison"]
         self.assertEqual(diff["removed_pages"], ["/old.html"])
         self.assertEqual(diff["added_pages"], ["/new.html"])
-        self.assertEqual([r["check"] for r in diff["resolved"]], ["internal_links"])
-        self.assertEqual([r["check"] for r in diff["unverified"]], ["h1"])
+        self.assertEqual(diff["resolved"], [])
+        self.assertCountEqual([r["check"] for r in diff["unverified"]], ["h1", "page", "internal_links"])
         self.assertCountEqual([r["check"] for r in diff["new"]], ["h1", "internal_links"])
         self.write("index.html", page("a", '<a href="/new.html">go</a>'))
         self.write("new.html", page("new"))
@@ -268,15 +427,169 @@ class StaticTests(unittest.TestCase):
                            ("checks", [{"path": "/secret\n", "status": "FAIL"}])):
             self.scan(None, "--baseline", self.baseline(dict(report, **{key: value})), code=2)
 
+    def test_healthy_page_removed_remains_pending_until_rechecked(self):
+        self.write("index.html", page("首页", '<a href="/product.html">产品</a>'))
+        product = self.write("product.html", page("产品"))
+        initial = self.scan()
+        product.rename(self.work / "saved")
+        self.write("index.html", page("首页"))
+        prev = initial
+        for i in range(3):
+            prev = self.scan(None, "--baseline", self.baseline(prev), code=3)
+            changes = prev["comparison"]
+            self.assertEqual(changes["removed_pages"], ["/product.html"] if i == 0 else [])
+            self.assertEqual([(r["path"], r["check"]) for r in changes["unverified"]],
+                             [("/product.html", "page")])
+        self.write("index.html", page("首页", '<a href="/product.html">产品</a>'))
+        self.write("product.html", page("产品"))
+        verified = self.scan(None, "--baseline", self.baseline(prev))
+        self.assertFalse(verified["comparison"]["unverified"])
+        self.assertFalse(verified["comparison"]["resolved"])
+
+    def test_restored_optional_signal_can_be_a_new_failure(self):
+        ld = '<script type="application/ld+json">{}</script>'
+        self.write("index.html", page("首页", ld))
+        good = self.scan()
+        self.write("index.html", page("首页"))
+        prev = self.scan(None, "--baseline", self.baseline(good), code=3)
+        self.write("index.html", page("首页", ld.replace("{}", "bad")))
+        changes = self.scan(None, "--baseline", self.baseline(prev), code=1)["comparison"]
+        self.assertEqual([e["check"] for e in changes["new"]], ["jsonld"])
+        self.assertEqual(changes["remaining"], [])
+
+    def test_recheck_repaired_self_canonical(self):
+        page_text = '<link rel=canonical href="/missing">' + page("首页")
+        self.write("index.html", page_text)
+        prev = self.scan(code=1)
+        self.write("index.html", page_text.replace("/missing", "/"))
+        fixed = self.scan(None, "--baseline", self.baseline(prev))
+        self.assertEqual([r["check"] for r in fixed["comparison"]["resolved"]], ["canonical_target"])
+
+    def test_coverage_counts_distinct_pages_and_distinguishes_untested_signals(self):
+        self.write("index.html", page("首页"))
+        summary = self.scan()["coverage"]
+        for key in ("index", "robots", "canonical", "sitemap", "link_target"):
+            self.assertEqual(summary["assessed_pages"][key], 0)
+        self.assertIn("HTTP 状态和响应头", summary["outside_scope"])
+        self.assertIn("真实站点绝对地址归属", summary["outside_scope"])
+        plan = {"origin": "https://example.test", "expect": "indexable", "agents": ["Bingbot", "Googlebot"]}
+        checked = self.scan(plan, "--context", "demo-private")
+        self.assertNotIn("demo-private", str(checked))
+        self.assertEqual(checked["coverage"]["assessed_pages"]["index"], 1)
+        self.assertTrue(checked["coverage"]["context_bound"])
+        self.scan(plan, "--context", "another", "--baseline", self.baseline(checked), code=2)
+
+    def test_broken_action_disappearing_never_proves_a_fix(self):
+        self.write("index.html", page("a", '<a href="/download.zip">下载</a>'))
+        prev = self.scan(code=1)
+        for html in ('<a>下载</a>', '<a href="javascript:void(0)">下载</a>', "", '<a href="/">别的入口</a>'):
+            self.write("index.html", page("a", html))
+            prev = self.scan(None, "--baseline", self.baseline(prev), code=3)
+            diff = prev["comparison"]
+            self.assertEqual(diff["resolved"], [])
+            self.assertEqual([r["check"] for r in diff["unverified"]], ["internal_links"])
+        self.write("index.html", page("a", '<a href="/download.zip">下载</a>'))
+        self.write("download.zip", b"contents")
+        fixed = self.scan(None, "--baseline", self.baseline(prev))
+        self.assertEqual([r["check"] for r in fixed["comparison"]["resolved"]], ["internal_links"])
+
+    def test_empty_download_remains_broken_after_removing_attribute(self):
+        self.write("asset.bin", b"")
+        self.write("index.html", page("下载", '<a download href="/asset.bin">文件</a>'))
+        old = self.scan(code=1)
+        self.write("index.html", page("下载", '<a href="/asset.bin">文件</a>'))
+        self.scan()  # No download expectation for an ordinary file in a fresh scan.
+        changed = self.scan(None, "--baseline", self.baseline(old), code=1)
+        self.assertEqual(changed["comparison"]["resolved"], [])
+        self.assertEqual([r["check"] for r in changed["comparison"]["remaining"]], ["internal_links"])
+        self.write("asset.bin", b"payload")
+        repaired = self.scan(None, "--baseline", self.baseline(changed))
+        self.assertEqual([r["check"] for r in repaired["comparison"]["resolved"]], ["internal_links"])
+
+    def test_link_history_requires_original_query_and_redacts_it(self):
+        html = page("下载", '<a href="/asset.zip?version=PRIVATE#doc">文件</a>')
+        self.write("index.html", html)
+        bad = self.scan(code=1)
+        self.assertNotIn("PRIVATE", str(bad))
+        self.write("asset.zip", b"payload")
+        for version in ("?version=OTHER", "?", ""):
+            self.write("index.html", html.replace("?version=PRIVATE", version))
+            still = self.scan(None, "--baseline", self.baseline(bad), code=3)
+            self.assertEqual(still["comparison"]["resolved"], [])
+            self.assertEqual([r["check"] for r in still["comparison"]["unverified"]], ["internal_links"])
+            self.assertNotIn("OTHER", str(still))
+        self.write("index.html", html)
+        fixed = self.scan(None, "--baseline", self.baseline(still))
+        self.assertEqual([r["check"] for r in fixed["comparison"]["resolved"]], ["internal_links"])
+
+    def test_download_file_added_but_fragment_still_missing(self):
+        self.write("index.html", page("下载", '<a href="/doc.html#part" download>文档</a>'))
+        missing = self.scan(code=1)
+        self.write("doc.html", page("说明"))
+        incomplete = self.scan(None, "--baseline", self.baseline(missing), code=1)
+        self.assertFalse(incomplete["comparison"]["resolved"])
+        self.assertEqual([r["check"] for r in incomplete["comparison"]["remaining"]], ["internal_links"])
+        self.write("doc.html", page("说明", '<p id="part">正文</p>'))
+        restored = self.scan(None, "--baseline", self.baseline(incomplete))
+        self.assertEqual([r["check"] for r in restored["comparison"]["resolved"]], ["internal_links"])
+
+    def test_two_missing_files_one_repaired_and_one_dropped(self):
+        a, b = '<a href="/a.zip">第一份</a>', '<a href="/b.zip">第二份</a>'
+        self.write("index.html", page("资料", a + b))
+        initial = self.scan(code=1)
+        self.write("a.zip", b"one")
+        self.write("index.html", page("资料", a + '<a href="/">回首页</a>'))
+        half = self.scan(None, "--baseline", self.baseline(initial), code=3)
+        changes = half["comparison"]
+        self.assertEqual([r["check"] for r in changes["resolved"]], ["internal_links"])
+        self.assertEqual(len(changes["unverified"][0]["issues"]), 1)
+        self.write("b.zip", b"two")
+        self.write("index.html", page("资料", a + b))
+        done = self.scan(None, "--baseline", self.baseline(half))
+        self.assertEqual([r["check"] for r in done["comparison"]["resolved"]], ["internal_links"])
+
+    def test_recheck_real_sitemap_repair_and_dropped_evidence(self):
+        plan = response(page("首页"))
+        plan["pages"][0]["in_sitemap"] = True
+        plan["sitemap"] = "<urlset><url/></urlset>"
+        prev = cli(plan, code=1)
+        plan["sitemap"] = "<urlset><url><loc>https://example.test/</loc></url></urlset>"
+        fixed = cli(plan, "--baseline", self.baseline(prev))
+        self.assertEqual(fixed["comparison"]["resolved"], [{"sample": 0, "check": "sitemap", "agent": None}])
+        plan = response(page("首页", '<script type="application/ld+json">{</script>'))
+        bad = cli(plan, code=1)
+        plan["pages"][0]["html"] = page("首页")
+        prev = bad
+        for _ in range(3):
+            prev = cli(plan, "--baseline", self.baseline(prev), code=3)
+            self.assertEqual([r["check"] for r in prev["comparison"]["unverified"]], ["jsonld"])
+        plan["pages"][0]["html"] = page("首页", '<script type="application/ld+json">{}</script>')
+        self.assertEqual(len(cli(plan, "--baseline", self.baseline(prev))["comparison"]["resolved"]), 1)
+        plan["pages"][0]["headers"] = {"Content-Type": "text/html"}
+        good = cli(plan)
+        plan["pages"][0]["headers"] = {}
+        plan["pages"][0]["html"] = page("首页")
+        dropped = cli(plan, "--baseline", self.baseline(good), code=3)
+        self.assertEqual({r["check"] for r in dropped["comparison"]["unverified"]}, {"jsonld", "content_type"})
+
+    def test_reject_inconsistent_metadata_and_pending_rows(self):
+        plan = response(page("首页"))
+        ok = cli(plan)
+        for changes in (dict(pages=333), dict(pages=True), dict(status="FAIL"), dict(time="yesterday"),
+                        dict(version="100.0"), dict(comparison={"unverified": [{"path": "/abc"}]}),
+                        dict(coverage={}), dict(coverage=dict(ok["coverage"], context_bound=True)),
+                        dict(checks=[dict(ok["checks"][0], detail={"broken": 1}), *ok["checks"][1:]])):
+            cli(plan, "--baseline", self.baseline(dict(ok, **changes)), code=2)
+
     def test_sample_diff_never_discloses_private_paths_and_handles_gaps(self):
-        plan = response("<title>wrong</title>")
+        plan = response(page("wrong"))
         sample = plan["pages"][0]
         sample.update(expected_title="right", path="/?x=SECRET")
         initial = self.baseline(cli(plan, code=1))
         same = cli(plan, "--baseline", initial, code=1)["comparison"]
         self.assertEqual(len(same["remaining"]), 1)
         self.assertNotIn("SECRET", str(same))
-        sample["html"] = "<title>right</title>"
+        sample["html"] = page("right")
         self.assertEqual(cli(plan, "--baseline", initial)["comparison"]["resolved"][0]["check"], "title")
         del sample["html"]
         diff = cli(plan, "--baseline", initial, code=3)["comparison"]
