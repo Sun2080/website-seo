@@ -6,7 +6,7 @@ from datetime import datetime
 
 from seo_urls import require, valid_path
 
-VERSION = "2.5"
+VERSION = "2.6"
 FORMAT = "website-seo/2"
 STATES = ("PASS", "FAIL", "NOT_RUN")
 
@@ -80,9 +80,11 @@ def validate_keys(rows, mode, *, pending=False, brief=False):
 
 
 def validate_baseline(previous, mode, scope, plan, context):
-    require(isinstance(previous, dict) and previous.get("format") == FORMAT and previous.get("version") == VERSION
+    # The final v2.5 and v2.6 checks and scope match. Review compatibility on the next release.
+    require(isinstance(previous, dict) and previous.get("format") == FORMAT
+            and previous.get("version") in ("2.5", "2.6")
             and previous.get("mode") == mode and previous.get("scope") == scope,
-            "基线版本、模式、上下文或预期不同，请用同版工具和相同清单重测旧样本")
+            "基线版本、模式、上下文或预期不同，请用当前工具和相同清单重测旧样本")
     rows = previous.get("checks")
     require(isinstance(rows, list) and rows, "基线缺少逐项结果")
     validate_keys(rows, mode)

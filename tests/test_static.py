@@ -427,6 +427,32 @@ class StaticTests(unittest.TestCase):
                            ("checks", [{"path": "/secret\n", "status": "FAIL"}])):
             self.scan(None, "--baseline", self.baseline(dict(report, **{key: value})), code=2)
 
+    def test_v25_baseline_still_needs_original_evidence(self):
+        self.write("index.html", page("工具", '<a href="/lost.pdf" download>下载</a>'))
+        old = dict(self.scan(None, "--context", "demo", code=1), version="2.5")
+        self.write("index.html", page("工具"))
+        pending = self.scan(None, "--context", "demo", "--baseline", self.baseline(old), code=3)
+        self.assertFalse(pending["comparison"]["resolved"])
+        self.assertEqual([r["check"] for r in pending["comparison"]["unverified"]], ["internal_links"])
+        self.scan(None, "--context", "other", "--baseline", self.baseline(old), code=2)
+        for change in (dict(version="2.4"), dict(version="2.5-dev"), dict(format="website-seo/1"),
+                       dict(scope="wrong"), dict(summary={}), dict(checks=[])):
+            self.scan(None, "--context", "demo", "--baseline", self.baseline(dict(old, **change)), code=2)
+        self.write("index.html", page("工具", '<a href="/lost.pdf" download>下载</a>'))
+        self.write("lost.pdf", b"synthetic")
+        fixed = self.scan(None, "--context", "demo", "--baseline", self.baseline(pending))
+        self.assertEqual([r["check"] for r in fixed["comparison"]["resolved"]], ["internal_links"])
+
+    def test_v25_response_baseline_cannot_change_expectations(self):
+        plan = response(page("旧标题"))
+        plan["pages"][0]["expected_title"] = "工具"
+        old = self.baseline(dict(cli(plan, code=1), version="2.5"))
+        plan["pages"][0]["expected_title"] = "旧标题"
+        cli(plan, "--baseline", old, code=2)
+        plan["pages"][0].update(expected_title="工具", html=page("工具"))
+        diff = cli(plan, "--baseline", old)["comparison"]
+        self.assertEqual([r["check"] for r in diff["resolved"]], ["title"])
+
     def test_healthy_page_removed_remains_pending_until_rechecked(self):
         self.write("index.html", page("首页", '<a href="/product.html">产品</a>'))
         product = self.write("product.html", page("产品"))
