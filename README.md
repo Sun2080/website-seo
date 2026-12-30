@@ -97,7 +97,7 @@ website-seo/
 使用 $website-seo，在当前网站项目接入 SEO 规范。
 先确认该 Skill 的实际加载路径和版本，读取与当前任务有关的规则。
 识别技术栈、真实页面、目标市场、语言、设备、现有 SEO 和构建验证方式。
-保留现有 AGENTS.md，合并精简的 SEO 工作约束，创建或补齐 docs/seo-profile.md。
+保留现有 AGENTS.md，合并网站与运维分工、SEO 工作约束，创建或补齐 docs/seo-profile.md。
 未知信息写 unknown；给出代表性页面、用户任务和验收证据。
 此次只允许修改接入文档和做只读审计，不修改业务代码，不部署，不迁移 URL，
 不更改 robots 或全局 canonical，不向搜索引擎提交收录。
@@ -107,6 +107,8 @@ website-seo/
 
 ```md
 ## SEO 与网站交付
+持久开发只在既定目标内自主选方案，目标完成即收尾。服务器事务交给运维，通用服务优先复用。
+未经明确要求，不自建整站或数据库备份、主机监控告警、流量统计等系统。保留业务功能、应用安全和发布回退措施。
 涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时，使用 website-seo Skill。
 先读取 docs/seo-profile.md 和现有 SEO，按真实目标市场、语言、设备选择搜索引擎，未知写 unknown。
 按实际生效的 references/acceptance.md 核验适用项，保留项目自己的设备和验收范围。
@@ -115,7 +117,7 @@ website-seo/
 有事实支持的共享规则缺陷按 references/feedback.md 记录，不虚构流量、排名或收入。
 ```
 
-项目档案使用 [模板](.agents/skills/website-seo/references/project-profile.md)，记录各网站自己的情况；不需要把中央知识库全文复制进 AGENTS.md。规则与项目已有约束相冲突时，先报告冲突，不擅自覆盖。
+项目档案使用[模板](.agents/skills/website-seo/references/project-profile.md)，记录各网站自己的情况。按[网站与运维分工](website.md#网站与运维分工)保留本站业务例外。若入口和开发目录各自加载不同的指令，两处都应能读到开发边界。规则与项目已有约束相冲突时，先报告冲突，不擅自覆盖。
 
 ### 2.2 日常使用（以下提示词任选其一）
 
