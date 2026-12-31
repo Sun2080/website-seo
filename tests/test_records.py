@@ -47,7 +47,7 @@ class RecordTests(unittest.TestCase):
         self.home = self.sites[0] / "public" / "index.html"
         self.home.write_text("<title>PRIVATETEST</title><h1>PRIVATETEST</h1>")
         self.reg = self.repo / ".seo-local"
-        self.package = {"SKILL.md": b"name: website-seo\n# Local v2.3\n",
+        self.package = {"SKILL.md": b"name: tiangong\n# Local v2.3\n",
                         "references/acceptance.md": b"| G01 page | x |\n"}
         def mock(key, **args):
             setting = patch.object(inv, key, **args)
@@ -58,7 +58,7 @@ class RecordTests(unittest.TestCase):
         mock("LEGACY", new=self.repo / "legacy")
         mock("commit_files", return_value=("f" * 40, self.package))
         mock("installed", return_value=self.package)
-        mock("list_skills", return_value={root: {"skills": [dict(name="website-seo", enabled=True,
+        mock("list_skills", return_value={root: {"skills": [dict(name="tiangong", enabled=True,
              path=str(inv.USER / "SKILL.md"), scope="user")]} for root in self.sites})
 
     def invoke(self, command, args, code, data=None):

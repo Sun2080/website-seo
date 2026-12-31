@@ -1,4 +1,6 @@
-# Website SEO · 2.6
+# 天工 · tiangong
+
+版本 2.6。技能调用名为 `$tiangong`。
 
 给网站开发者和 Codex 共用的建站与 SEO 指导。网站端用独立 Skill 做功能取舍、约束开发范围、验证交付。中央仓库按需只读审查一个或多个网站的成果、方向和效率。
 
@@ -21,19 +23,19 @@
 - [seo.md](seo.md)：SEO 原理、通用底座、Google 专项与诊断原则。
 - [playbook.md](playbook.md)：项目接入与工作流程。
 - [review.md](review.md) 供中央仓库审查进度、方向、效率与纠偏，无需复制到网站。
-- [website-seo Skill](.agents/skills/website-seo/SKILL.md)：可复制的 Codex 技能，含 [验收规范](.agents/skills/website-seo/references/acceptance.md)。
-- [官方参考和变更](.agents/skills/website-seo/references/sources.md)：涉及当前规则时复核，而非盲用旧事实。
-- [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)：百度、必应、Google、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
-- [项目档案模板](.agents/skills/website-seo/references/project-profile.md)：只记录目标项目已确认事实。
-- [页面实测](.agents/skills/website-seo/references/page-review.md)覆盖工具、导航、数据表、产品与教程的操作和界面验收。
-- [样本检查](.agents/skills/website-seo/references/local-check.md)提供离线和本机 HTTP 两种用法，附可运行示例。
-- [静态目录与改版对比](.agents/skills/website-seo/references/static-check.md)核对标题、可达性、链接目标和改动前后的问题。
+- [tiangong Skill](.agents/skills/tiangong/SKILL.md)：可复制的 Codex 技能，含 [验收规范](.agents/skills/tiangong/references/acceptance.md)。
+- [官方参考和变更](.agents/skills/tiangong/references/sources.md)：涉及当前规则时复核，而非盲用旧事实。
+- [多搜索引擎手册](.agents/skills/tiangong/references/search-engines.md)：百度、必应、Google、360、搜狗、Yandex、Yahoo、DuckDuckGo 的选择与验收。
+- [项目档案模板](.agents/skills/tiangong/references/project-profile.md)：只记录目标项目已确认事实。
+- [页面实测](.agents/skills/tiangong/references/page-review.md)覆盖工具、导航、数据表、产品与教程的操作和界面验收。
+- [样本检查](.agents/skills/tiangong/references/local-check.md)提供离线和本机 HTTP 两种用法，附可运行示例。
+- [静态目录与改版对比](.agents/skills/tiangong/references/static-check.md)核对标题、可达性、链接目标和改动前后的问题。
 
 ## 快速开始
 
 **推荐方式：把下面的提示词直接发给 Codex，让它自动操作。** 不需要手动逐个下载文件。
 
-**v2.6** 沿用 G01～G14，补充功能取舍、持久开发边界和按需审查。安装前核对 [main 主干](https://github.com/Sun2080/website-seo/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
+**v2.6** 沿用 G01～G14，补充功能取舍、持久开发边界和按需审查。安装前核对 [main 主干](https://github.com/Sun2080/tiangong/tree/main) 或指定提交的实际版本。GitHub 更新不会自动同步本机 Skill。
 
 - [安装](#1-安装)：首次使用。
 - [使用](#2-使用)：新建网站、已有网站和 SEO 验收。
@@ -49,8 +51,8 @@
 
 | 范围 | 安装目录（目录下直接包含 SKILL.md） | 适用情况 |
 | --- | --- | --- |
-| 用户级（推荐个人开发者） | `~/.agents/skills/website-seo/` | 同一台机器、同一用户的多个网站共用 |
-| 项目级 | `<网站项目根目录>/.agents/skills/website-seo/` | 团队协作、随项目版本管理、固定已审核版本 |
+| 用户级（推荐个人开发者） | `~/.agents/skills/tiangong/` | 同一台机器、同一用户的多个网站共用 |
+| 项目级 | `<网站项目根目录>/.agents/skills/tiangong/` | 团队协作、随项目版本管理、固定已审核版本 |
 
 用户级安装通常只需一次，不必在每个网站重复复制。Windows 的 `~` 对应执行 Codex 的用户主目录，例如 `C:\Users\你的用户名`；Ubuntu 例如 `/home/ubuntu`。WSL、虚拟机、远程开发机、不同系统用户和云端工作环境各有自己的文件系统，需要在**实际运行 Codex 的环境**安装。不要把自己的本地路径误当成其他电脑的路径。
 
@@ -61,8 +63,8 @@ Codex 会从当前工作目录向仓库根目录查找项目级技能。不同�
 打开实际开发机上的 Codex 会话，发送：
 
 ```text
-请使用 $skill-installer，从 https://github.com/Sun2080/website-seo 的 main 主干
-安装 .agents/skills/website-seo 到当前用户的 ~/.agents/skills/website-seo。
+请使用 $skill-installer，从 https://github.com/Sun2080/tiangong 的 main 主干
+安装 .agents/skills/tiangong 到当前用户的 ~/.agents/skills/tiangong。
 先检查用户级、当前项目级以及旧安装目录是否已有同名 Skill；已有则不要覆盖，
 报告位置并按 README 的更新流程处理。安装时确认源提交和目录内容；完整复制
 SKILL.md、references 和 scripts 下的全部文件，不自动执行网站检查。
@@ -74,12 +76,12 @@ SKILL.md、references 和 scripts 下的全部文件，不自动执行网站检�
 
 如果安装器要求批准网络访问或写入目标目录，请核对实际操作后授权。手动复制见第 5 节。阅读规则无需额外依赖，可选检查脚本使用 Python 3.10+ 标准库。
 
-若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/website-seo`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
+若要安装到**当前网站项目**而非全局目录，把上述提示词中的目标路径改成项目根目录下的 `.agents/skills/tiangong`，并明确安装为项目级。首次安装后开启新会话，必要时重启 Codex。
 
 ### 1.3 v2.6 的目录结构
 
 ```text
-website-seo/
+tiangong/
 ├── SKILL.md
 ├── references/
 │   ├── acceptance.md
@@ -108,7 +110,7 @@ website-seo/
 先进入**目标网站自己的仓库**。打开 Codex 新会话并发送以下提示词。
 
 ```text
-使用 $website-seo，在当前网站项目接入 SEO 规范。
+使用 $tiangong，在当前网站项目接入 SEO 规范。
 先确认该 Skill 的实际加载路径和版本，读取与当前任务有关的规则。
 识别技术栈、真实页面、目标市场、语言、设备、现有 SEO 和构建验证方式。
 保留现有 AGENTS.md，合并网站与运维分工、SEO 工作约束，创建或补齐 docs/seo-profile.md。
@@ -124,7 +126,7 @@ website-seo/
 持久开发在既定目标内自主选方案。扩项或重构前核对真实任务、现有替代和维护成本。反复无新证据时换方法，目标完成即收尾。
 服务器事务交给运维，通用服务优先复用。改定位、商业模式或恢复已取消功能由所有者决定。
 未经明确要求，不自建整站或数据库备份、主机监控告警、流量统计等系统。保留业务功能、应用安全和发布回退措施。
-涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时，使用 website-seo Skill。
+涉及网站建设、页面、路由、内容、索引、迁移、性能或增长时，使用 tiangong Skill。
 先读取 docs/seo-profile.md 和现有 SEO，按真实目标市场、语言、设备选择搜索引擎，未知写 unknown。
 按实际生效的 references/acceptance.md 核验适用项，保留项目自己的设备和验收范围。
 各目标引擎独立验证实际抓取、提交、索引。未经授权不对外提交或更改平台设置。
@@ -132,21 +134,21 @@ website-seo/
 仅对可复现的共享规则缺陷按 references/feedback.md 处理。不收集开发经验，不虚构流量、排名或收入。
 ```
 
-项目档案使用[模板](.agents/skills/website-seo/references/project-profile.md)，记录各网站自己的情况。按[网站与运维分工](website.md#网站与运维分工)保留本站业务例外。若入口和开发目录各自加载不同的指令，两处都应能读到开发边界。规则与项目已有约束相冲突时，先报告冲突，不擅自覆盖。
+项目档案使用[模板](.agents/skills/tiangong/references/project-profile.md)，记录各网站自己的情况。按[网站与运维分工](website.md#网站与运维分工)保留本站业务例外。若入口和开发目录各自加载不同的指令，两处都应能读到开发边界。规则与项目已有约束相冲突时，先报告冲突，不擅自覆盖。
 
 ### 2.2 日常使用（以下提示词任选其一）
 
 **新建网站或开发页面：**
 
 ```text
-使用 $website-seo，按当前项目的目标用户、搜索意图、网站体验和 SEO 规则，
+使用 $tiangong，按当前项目的目标用户、搜索意图、网站体验和 SEO 规则，
 实现本次功能并执行适用验收，提供实际命令和证据。不要擅自部署。
 ```
 
 **给现有网站做 SEO 检查：**
 
 ```text
-使用 $website-seo，只读审计当前网站。按目标市场检查代表性页面、
+使用 $tiangong，只读审计当前网站。按目标市场检查代表性页面、
 搜索可见性、索引边界、内链、结构化数据、性能和用户体验。
 列出问题、证据、优先级和建议，不修改代码、不提交搜索引擎。
 ```
@@ -154,13 +156,13 @@ website-seo/
 **开发结束验收：**
 
 ```text
-使用 $website-seo，按照当前 Skill 的 acceptance.md 执行适用验收；
+使用 $tiangong，按照当前 Skill 的 acceptance.md 执行适用验收；
 记录构建、测试和浏览器检查的实际结果，
 区分本地检查、生产访问、搜索引擎真实抓取和索引。
 输出 PASS / FAIL / NOT_RUN / N/A、阻塞和下一步，不伪造数据。
 ```
 
-桌面客户端可通过技能选择器寻找 website-seo；CLI/IDE 可尝试 `/skills` 或 `$website-seo`。具体入口随客户端版本而异，也可以明确用自然语言要求加载安装好的 Skill。模型可能自动选择技能，但不要依赖每次自动触发。纯后端且不涉及网页展示或抓取的任务无须加载。
+桌面客户端可通过技能选择器寻找 tiangong；CLI/IDE 可尝试 `/skills` 或 `$tiangong`。具体入口随客户端版本而异，也可以明确用自然语言要求加载安装好的 Skill。模型可能自动选择技能，但不要依赖每次自动触发。纯后端且不涉及网页展示或抓取的任务无须加载。
 
 ### 2.3 国内站和国际站
 
@@ -170,20 +172,20 @@ website-seo/
 | 国际英文站 | Google、必应 | Yahoo、DuckDuckGo 等，按目标地区和数据选择 |
 | 特定市场、多语言站 | 按每个市场单独决定 | 例如俄语市场的 Yandex |
 
-有实际数据时以用户、设备、地区和来源调整优先级，不因服务器所在地区直接判断目标市场。详情见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。
+有实际数据时以用户、设备、地区和来源调整优先级，不因服务器所在地区直接判断目标市场。详情见 [多搜索引擎手册](.agents/skills/tiangong/references/search-engines.md)。
 
 ### 2.4 核对模板或服务器配置变更
 
 在网站项目中可以这样请求。即使 URL 没变，也能检查响应头是否意外改变了搜索可见性。
 
 ```text
-使用 $website-seo，按现有项目约定验收本次公共模板变更。选一个已有公开页和一个预览页，
+使用 $tiangong，按现有项目约定验收本次公共模板变更。选一个已有公开页和一个预览页，
 对照预期检查首跳状态、原始 HTML、响应头、canonical、内链和索引指令。
 优先复用项目测试，有本地响应样本时可离线运行 check_seo.py，按目标爬虫分别给结论。
 缺少的浏览器或平台证据单列，不访问生产、不提交收录、不放开预览。
 ```
 
-[脚本用法与完整示例](.agents/skills/website-seo/references/local-check.md)包含预期通过和故意触发失败的对照。默认离线，只有显式指定本机测试端口才会发请求。
+[脚本用法与完整示例](.agents/skills/tiangong/references/local-check.md)包含预期通过和故意触发失败的对照。默认离线，只有显式指定本机测试端口才会发请求。
 
 ### 2.5 静态站检查与改版对比
 
@@ -195,12 +197,12 @@ python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.jso
 python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.json --context demo-preprod --baseline /work/private/before.json
 ```
 
-工具沿站内链接核对页面和片段，检查缺失或重复的标题与 H1，列出从指定入口无法到达的页面。用 `link_targets` 指定“查看帮助”应去哪个地址，能发现两个入口互换网址的问题。见[清单、例外和结果说明](.agents/skills/website-seo/references/static-check.md)。动态站可给响应样本加同样的链接预期，直接比较两次响应检查。
+工具沿站内链接核对页面和片段，检查缺失或重复的标题与 H1，列出从指定入口无法到达的页面。用 `link_targets` 指定“查看帮助”应去哪个地址，能发现两个入口互换网址的问题。见[清单、例外和结果说明](.agents/skills/tiangong/references/static-check.md)。动态站可给响应样本加同样的链接预期，直接比较两次响应检查。
 
 ### 2.6 严格复核一次交付
 
 ```text
-使用 $website-seo 在当前项目只读复核。先写出能推翻交付结论的具体反例，
+使用 $tiangong 在当前项目只读复核。先写出能推翻交付结论的具体反例，
 再对照改前有价值的入口与未改动的正常样本。分别核业务结果和搜索证据，
 列实测、影响、未验范围、修复优先级及复验方法。有事实依据再建议扩量。
 不修改文件、不访问生产、不登录平台、不提交收录。
@@ -208,16 +210,14 @@ python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.jso
 
 ## 3. 更新
 
-**从正式 v2.5 更新**时安装清单不变。v2.6 保留原检查规则和报告格式，可沿用同一范围、上下文和预期的正式 v2.5 完整基线。反向使用新版报告前应升级旧工具。项目已有档案中的历史验证版本和样本按原样保留。
-
-**从 v2.4 更新**时完整替换目录，保留旧报告。新版 `website-seo/2` 校验模式、预期、上下文与逐项结果，旧版基线需用新版重测旧样本。2026-12-30 定版前的 v2.5 工作区报告也需重测，旧目标摘要无法还原查询与下载条件。旧的本机摘要仍展示，不能用一次新样本通过冲销旧失败。
+**更新与报告对比**　使用 `tiangong/2` 完整基线，核对模式、预期、上下文和逐项结果。格式不同的报告请保留原件，用当前工具和相同清单重测旧样本。缺少旧样本时标为待核，保留历史失败记录。
 
 管理多个网站时，先在中央仓库做[升级预检](#7-多站盘点)，更新后用同一提交核验。只查版本无需发送下面的更新提示词。
 
 ### 3.1 已安装的用户（复制到 Codex）
 
 ```text
-请将当前使用的 website-seo Skill 从 https://github.com/Sun2080/website-seo
+请将当前使用的 tiangong Skill 从 https://github.com/Sun2080/tiangong
 的 main 主干更新至最新已审核版本。先识别实际运行环境、现有加载位置、作用域、
 版本和重复安装，检查 main 的新提交及变更。先保存完整旧版备份至所有 Skill 扫描目录之外；
 如有本地定制，比较差异并保留，未解决的冲突先报告，不能静默覆盖。
@@ -233,10 +233,10 @@ python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.jso
 
 ### 3.2 已有网站同步接入规范
 
-只更新 Skill 不会自动改写各网站的 `AGENTS.md` 和档案。v2.0 / v2.1 项目可能仍固定 G01～G12。v2.2 原有 G01～G14 编号不变，旧档案可直接按[字段映射](.agents/skills/website-seo/references/project-profile.md)读取。需要更新接入文档时在**目标网站会话**中发送以下提示词。
+只更新 Skill 不会自动改写各网站的 `AGENTS.md` 和档案。v2.0 / v2.1 项目可能仍固定 G01～G12。v2.2 原有 G01～G14 编号不变，旧档案可直接按[字段映射](.agents/skills/tiangong/references/project-profile.md)读取。需要更新接入文档时在**目标网站会话**中发送以下提示词。
 
 ```text
-检查当前网站 AGENTS.md 中关于 website-seo 的版本和验收范围。
+检查当前网站 AGENTS.md 中关于 tiangong 的版本和验收范围。
 将旧版引用更新到当前已验证的 Skill，核对 G01～G14 的适用范围。
 补充 docs/seo-profile.md 中的目标市场、搜索引擎、真实可达性和各平台证据字段；
 保留其他项目规则、自定义约束和已有事实，不知道的填 unknown。
@@ -250,11 +250,11 @@ python3 -B scripts/check_seo.py --static /work/site/dist /work/private/rules.jso
 
 ### 4.1 暂时停用（保留文件）
 
-如客户端支持技能启用开关，可关闭 website-seo。也可按 [官方 Skill 文档](https://learn.chatgpt.com/docs/build-skills) 编辑用户 Codex 配置文件（默认 `~/.codex/config.toml`）：
+如客户端支持技能启用开关，可关闭 tiangong。也可按 [官方 Skill 文档](https://learn.chatgpt.com/docs/build-skills) 编辑用户 Codex 配置文件（默认 `~/.codex/config.toml`）：
 
 ```toml
 [[skills.config]]
-name = "website-seo"
+name = "tiangong"
 enabled = false
 ```
 
@@ -263,7 +263,7 @@ enabled = false
 ### 4.2 卸载（复制到 Codex）
 
 ```text
-请卸载当前环境中由我安装的 website-seo Skill。先检查实际加载路径、
+请卸载当前环境中由我安装的 tiangong Skill。先检查实际加载路径、
 用户级和当前项目级是否同时存在，明确卸载范围。仅将已确认的目标 Skill 文件夹
 移出所有技能扫描目录，保存到独立备份目录并记录原路径；
 不删除其他 Skill、项目代码、网站数据库、GitHub 中央仓库或其他用户的文件。
@@ -272,11 +272,11 @@ enabled = false
 先保留备份，以便需要时恢复。
 ```
 
-如果以后彻底不再使用，可在相关网站中单独移除 AGENTS.md 对 website-seo 的依赖；保留仍有价值的项目 SEO 规则、档案、历史反馈和网页 SEO 实现。卸载技能不等于撤销网站以前的改动，也不会删除已经生成的网站、路由或收录记录。确认无需回退后，再自行删除备份。
+如果以后彻底不再使用，可在相关网站中单独移除 AGENTS.md 对 tiangong 的依赖；保留仍有价值的项目 SEO 规则、档案、历史反馈和网页 SEO 实现。卸载技能不等于撤销网站以前的改动，也不会删除已经生成的网站、路由或收录记录。确认无需回退后，再自行删除备份。
 
 ### 4.3 回退 / 恢复
 
-从备份目录找出原版本，先将当前版本备份移出扫描目录，再把所选旧版的整个 `website-seo` 文件夹恢复到原安装位置。检查是否存在停用设置，重新开启 Codex 会话，确认加载路径和版本。若项目 AGENTS.md 仍要求新版才有的验收项，需单独处理版本差异；不要声称旧版包含新版检查。
+从备份目录找出原版本，先将当前版本备份移出扫描目录，再把所选旧版的整个 `tiangong` 文件夹恢复到原安装位置。检查是否存在停用设置，重新开启 Codex 会话，确认加载路径和版本。若项目 AGENTS.md 仍要求新版才有的验收项，需单独处理版本差异；不要声称旧版包含新版检查。
 
 ## 5. 手动操作（Windows / Ubuntu）
 
@@ -289,12 +289,12 @@ enabled = false
 **Windows PowerShell：**
 
 ```powershell
-$work = Join-Path $env:TEMP ("website-seo-" + [guid]::NewGuid().ToString())
-git clone --branch main --single-branch https://github.com/Sun2080/website-seo.git $work
+$work = Join-Path $env:TEMP ("tiangong-" + [guid]::NewGuid().ToString())
+git clone --branch main --single-branch https://github.com/Sun2080/tiangong.git $work
 if ($LASTEXITCODE -ne 0) { throw "Clone failed" }
 git -C $work rev-parse HEAD
-$src = Join-Path $work ".agents/skills/website-seo"
-$dest = Join-Path $HOME ".agents/skills/website-seo"
+$src = Join-Path $work ".agents/skills/tiangong"
+$dest = Join-Path $HOME ".agents/skills/tiangong"
 Get-ChildItem -LiteralPath $src -Recurse -File
 Get-Content -LiteralPath (Join-Path $src "SKILL.md") -TotalCount 12
 ```
@@ -303,15 +303,15 @@ Get-Content -LiteralPath (Join-Path $src "SKILL.md") -TotalCount 12
 
 ```bash
 work=$(mktemp -d)
-git clone --branch main --single-branch https://github.com/Sun2080/website-seo.git "$work/repo"
+git clone --branch main --single-branch https://github.com/Sun2080/tiangong.git "$work/repo"
 git -C "$work/repo" rev-parse HEAD
-src="$work/repo/.agents/skills/website-seo"
-dest="$HOME/.agents/skills/website-seo"
+src="$work/repo/.agents/skills/tiangong"
+dest="$HOME/.agents/skills/tiangong"
 find "$src" -type f
 head -n 12 "$src/SKILL.md"
 ```
 
-克隆或检查失败时停止，不进行后续复制。核对版本、提交和第 1.3 节的实际文件结构；正式安装前审阅规则。ZIP 方式可把源路径理解为解压后的 `.agents/skills/website-seo`，并在 GitHub 查看对应提交。
+克隆或检查失败时停止，不进行后续复制。核对版本、提交和第 1.3 节的实际文件结构；正式安装前审阅规则。ZIP 方式可把源路径理解为解压后的 `.agents/skills/tiangong`，并在 GitHub 查看对应提交。
 
 ### 5.2 首次安装
 
@@ -339,35 +339,35 @@ else
 fi
 ```
 
-也可用文件管理器复制整个 `website-seo` 文件夹到相应 skills 父目录。不要使用管理员或 root 权限安装到另一用户的主目录。无需保留临时克隆才能使用该 Skill。
+也可用文件管理器复制整个 `tiangong` 文件夹到相应 skills 父目录。不要使用管理员或 root 权限安装到另一用户的主目录。无需保留临时克隆才能使用该 Skill。
 
 ### 5.3 手动更新
 
 1. 按第 5.1 节下载新版并审核。确认实际已加载的旧版目录，比较旧版和新版本地定制差异。
-2. 暂停正在使用该 Skill 的任务。将原目录完整移动到扫描目录之外的备份位置，例如 Windows 的 `%USERPROFILE%\website-seo-backups\`、Ubuntu 的 `~/website-seo-backups/`，在其下用日期和版本区分备份。项目共享副本先确认维护授权。
+2. 暂停正在使用该 Skill 的任务。将原目录完整移动到扫描目录之外的备份位置，例如 Windows 的 `%USERPROFILE%\tiangong-backups\`、Ubuntu 的 `~/tiangong-backups/`，在其下用日期和版本区分备份。项目共享副本先确认维护授权。
 3. 在原安装位置执行第 5.2 节的复制操作；若原来采用项目级或其他安装路径，调整 dest 为该确定的路径，不要额外安装一份。
 4. 检查新旧差异和全部文件；可使用 `git diff --no-index` 比较新源和已安装目录（返回 1 代表发现差异），必要时检查文件哈希。自定义修改先审查再合并，不要直接覆盖。完成第 6 节验证；失败则将新版移出、恢复旧版。
 5. 对现有网站执行第 3.2 节的文档接入检查。
 
 ### 5.4 手动卸载
 
-在文件管理器中找到实际加载的 Skill 目录。Windows 可在地址栏打开 `%USERPROFILE%\.agents\skills`，Ubuntu 打开 `~/.agents/skills`（隐藏目录需要显示隐藏文件）。项目级另查项目根目录的 `.agents/skills`。**只把经确认的 website-seo 文件夹移动至扫描目录之外的备份文件夹**，不要删除整个 skills 目录。开启新会话，确认该副本不再加载。若曾按第 4.1 节停用，恢复安装时记得检查停用配置。
+在文件管理器中找到实际加载的 Skill 目录。Windows 可在地址栏打开 `%USERPROFILE%\.agents\skills`，Ubuntu 打开 `~/.agents/skills`（隐藏目录需要显示隐藏文件）。项目级另查项目根目录的 `.agents/skills`。**只把经确认的 tiangong 文件夹移动至扫描目录之外的备份文件夹**，不要删除整个 skills 目录。开启新会话，确认该副本不再加载。若曾按第 4.1 节停用，恢复安装时记得检查停用配置。
 
 ## 6. 验证与故障排查
 
 新会话中可发送以下只读验证提示词：
 
 ```text
-请检查 website-seo Skill 是否在当前环境被 Codex 实际识别并启用。
+请检查 tiangong Skill 是否在当前环境被 Codex 实际识别并启用。
 报告来源/提交（若可核实）、实际加载路径、SKILL.md 版本、完整 references 和 scripts 清单，
-以及是否存在同名副本或停用配置。明确调用 $website-seo，并只读检查
+以及是否存在同名副本或停用配置。明确调用 $tiangong，并只读检查
 acceptance.md 和 search-engines.md，确认当前版本的验收范围和大陆/国际站引擎规则。
 不要修改任何项目或网站，不要伪造验证结果。
 ```
 
 | 现象 | 处理 |
 | --- | --- |
-| 技能列表没有 website-seo | 检查实际运行环境、用户主目录、目录嵌套和文件权限；重开会话，必要时重启客户端。 |
+| 技能列表没有 tiangong | 检查实际运行环境、用户主目录、目录嵌套和文件权限；重开会话，必要时重启客户端。 |
 | 显示旧版本或重复出现 | 检查项目级、用户级、旧安装器默认位置（如 ~/.codex/skills）和实际列出的路径。不要假设同名技能自动覆盖。 |
 | 安装器报目标已存在 | 按第 3 节更新，不强行覆盖；备份必须移出扫描目录。 |
 | 已更新文件仍没使用新版验收 | 核对是否实际加载旧副本、有停用项或项目 AGENTS.md 仍锁定旧版；按第 3.2 节处理。 |
@@ -435,7 +435,7 @@ python3 -B tools/skill_inventory.py
 
 ## 项目反馈与持续维护
 
-仅在共享规则有可复现的错误、漏检或冲突时，按[反馈规范](.agents/skills/website-seo/references/feedback.md)核对反例和正常对照。获准后才在目标项目的 `docs/seo-feedback.md` 记录脱敏证据。无候选不建文件、不汇报空项，不为反馈单独推送。
+仅在共享规则有可复现的错误、漏检或冲突时，按[反馈规范](.agents/skills/tiangong/references/feedback.md)核对反例和正常对照。获准后才在目标项目的 `docs/seo-feedback.md` 记录脱敏证据。无候选不建文件、不汇报空项，不为反馈单独推送。
 
 V2.2 将 Google 专属规则与共通规范分开，覆盖百度、必应等多个引擎。中央库只维护 main；更新前依据官方资料和真实项目反馈审核，更新后各开发环境按第 3 节同步。没有实质变化则不为版本号而升级。
 

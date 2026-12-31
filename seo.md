@@ -1,7 +1,7 @@
 # seo.md
 
-版本 2.6 · 2026-12-31（Google 专项依据与分项复核日期见[来源记录](.agents/skills/website-seo/references/sources.md)）
-职责：搜索流量知识、通用技术底座、Google 专项；其他引擎的官方差异见 [多搜索引擎手册](.agents/skills/website-seo/references/search-engines.md)。提供事实、红线、诊断流程。
+版本 2.6 · 2026-12-31（Google 专项依据与分项复核日期见[来源记录](.agents/skills/tiangong/references/sources.md)）
+职责：搜索流量知识、通用技术底座、Google 专项；其他引擎的官方差异见 [多搜索引擎手册](.agents/skills/tiangong/references/search-engines.md)。提供事实、红线、诊断流程。
 不负责：通用 UI、项目事实、广告布局、执行提示词。
 
 ---
@@ -189,7 +189,7 @@ Robots：
 1. 切换前汇总旧路由、真实入口、外部引用、历史查询及下载文件，区分保留、等价迁移、合并和无替代退休。评估协议、域名、子域、路径、参数、语言和设备版本，多个变更尽量拆开验证。仅换托管商也要复查 DNS、TLS、CDN 和访问策略。
 2. 用旧清单验证首跳、逐跳位置和最终任务，检查空参数、尾斜杠、深层入口和有代表性的 404。旧页逐一指向内容等价的新页。同步更新绝对链接、首选页、语言关联和站点地图；核对测试期访问控制在目标环境是否符合预期。
 3. 预留旧域名、证书、旧配置和可逆切换方案。核心路径错误、权限异常或真实服务失败时先评估暂停和恢复，按权限处理。切换后分别看旧入口剩余访问、错误率、新页抓取和索引替换、任务完成。不能仅凭几天的排名波动回滚，也不能新站可访问就撤掉旧域。
-4. 按[各平台手册](.agents/skills/website-seo/references/search-engines.md)复核百度改版范围、Google 地址更改适用性与建议保留时间。平台操作需另行授权。
+4. 按[各平台手册](.agents/skills/tiangong/references/search-engines.md)复核百度改版范围、Google 地址更改适用性与建议保留时间。平台操作需另行授权。
 
 ---
 
@@ -272,4 +272,4 @@ Baidu/Bing 等按自己的报表覆盖、市场、设备、日期独立观察；
 - [Google Search Essentials](https://developers.google.com/search/docs/essentials) / [Spam Policies](https://developers.google.com/search/docs/essentials/spam-policies)
 - [指定 canonical](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) / [URL 迁移](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)
 - [Search Console 搜索效果](https://support.google.com/webmasters/answer/7042828)
-- 交付门槛见 [可复用 Skill 的检查规范](.agents/skills/website-seo/references/acceptance.md)。
+- 交付门槛见 [可复用 Skill 的检查规范](.agents/skills/tiangong/references/acceptance.md)。

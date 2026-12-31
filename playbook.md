@@ -1,22 +1,22 @@
 # 网站项目接入与日常交付
 
-版本 2.6 · 2026-12-31 · [中央库 main](https://github.com/Sun2080/website-seo)
+版本 2.6 · 2026-12-31 · [中央库 main](https://github.com/Sun2080/tiangong)
 
 ## 先分清工作区
 
-[README](README.md) 说明安装、更新和恢复。[website.md](website.md) 讲建站质量，[seo.md](seo.md) 讲搜索原理。日常开发在目标网站读取项目约定、已有档案和实际生效的 [Skill](.agents/skills/website-seo/SKILL.md)，按需读引用。多台机器、多个副本可能版本不同，用路径和版本确认。
+[README](README.md) 说明安装、更新和恢复。[website.md](website.md) 讲建站质量，[seo.md](seo.md) 讲搜索原理。日常开发在目标网站读取项目约定、已有档案和实际生效的 [Skill](.agents/skills/tiangong/SKILL.md)，按需读引用。多台机器、多个副本可能版本不同，用路径和版本确认。
 
 ## 首次接入
 
 1. 识别网站要服务的用户、真实任务、阶段、市场和设备，再看路由、页面模板、内容源、SEO 组件、构建和验收入口。不要用服务器位置推断受众。
 2. 只有获得文档修改授权才合并 [README 的短规则](README.md#21-首次接入一个网站)，在目标项目建立或补充 `docs/seo-profile.md`。只读审计把结果放在答复里。
-3. 统一使用 [项目档案模板](.agents/skills/website-seo/references/project-profile.md)。老项目先按模板中的映射读取，保留已知事实、来源和站点自定义字段。遇到冲突先核实，不用空值覆盖。
+3. 统一使用 [项目档案模板](.agents/skills/tiangong/references/project-profile.md)。老项目先按模板中的映射读取，保留已知事实、来源和站点自定义字段。遇到冲突先核实，不用空值覆盖。
 4. 选出有实际价值的代表页面，明确每个环境的访问、索引和用户任务预期。新站从一条能完整使用的路径开始。已有站先保留原有入口、重要查询和转化基线。
 
 可直接在网站项目中使用以下提示词。
 
 ```text
-使用 $website-seo，只在当前网站仓库内工作。确认实际加载版本，保留原项目规则，
+使用 $tiangong，只在当前网站仓库内工作。确认实际加载版本，保留原项目规则，
 将必要的接入约定合并进 AGENTS.md，按 Skill 模板补充 docs/seo-profile.md。
 按目标用户、地区、设备和引擎，列代表性 URL、实际任务、预期访问与索引状态。
 这次只允许写这两份文档并做本地只读审计。列出优先问题、证据和验收建议。
@@ -37,15 +37,15 @@
 
 ## 日常任务选验收项
 
-先读项目实际约束。按变更的影响范围选取 [G01～G14](.agents/skills/website-seo/references/acceptance.md)，多种改动取并集。项目已有更具体的验收要求时保留。
+先读项目实际约束。按变更的影响范围选取 [G01～G14](.agents/skills/tiangong/references/acceptance.md)，多种改动取并集。项目已有更具体的验收要求时保留。
 
 | 任务 | 先看什么 | 容易漏掉的情况 |
 |---|---|---|
 | 内容调整或新页面 | 用户要解决的问题、与旧页的差异、来源、自然入口 | 更新日期却没有新事实，工具或下载实际不可用 |
 | 改公共布局、静态生成、响应头或 CDN 配置 | 受影响的旧路由、HTML 与最终响应头、canonical、robots | 路由没变但全站被加了 noindex，预览策略误入公开环境 |
-| 调整组件、工具或广告 | [真实操作与界面检查](.agents/skills/website-seo/references/page-review.md)、结果正确性、加载和稳定性 | 只看首屏截图，漏测键盘、错误态、长内容和返回路径 |
+| 调整组件、工具或广告 | [真实操作与界面检查](.agents/skills/tiangong/references/page-review.md)、结果正确性、加载和稳定性 | 只看首屏截图，漏测键盘、错误态、长内容和返回路径 |
 | 迁移或清退 | 旧新清单、完整跳转、目标内容、内链与 sitemap | 已退休无替代可以返回 404/410，迁移到无关首页会丢失意图 |
-| 抓取、索引或流量诊断 | [目标引擎](.agents/skills/website-seo/references/search-engines.md)、环境、时间、证据来源 | 用模拟 UA 代替真实抓取，用提交回执代替索引记录 |
+| 抓取、索引或流量诊断 | [目标引擎](.agents/skills/tiangong/references/search-engines.md)、环境、时间、证据来源 | 用模拟 UA 代替真实抓取，用提交回执代替索引记录 |
 | 纯文档或不影响网页的维护 | 检查文档引用、相关测试及事实 | 无需为此建立站点档案、运行全站浏览器测试或请求生产 |
 
 ## 反向复核
@@ -54,16 +54,16 @@
 
 - **新站或新栏目**。只用已有办法能否同样完成任务？拿一条真实需求与替代方案对照。需求未证实时先做代表页，保留不扩建的选项。
 - **改版或迁站**。从改前清单抽取有用的深层旧入口和一个未改页。对照新产物、真实跳转、最终内容和转化步骤。仅爬新导航无法发现消失的入口。
-- **业务交付**。从已知答案、版本清单或测试接收端独立复核结果，再走一次失败和恢复。按[业务样例](.agents/skills/website-seo/references/page-review.md)选取，不触发真实外部操作。
+- **业务交付**。从已知答案、版本清单或测试接收端独立复核结果，再走一次失败和恢复。按[业务样例](.agents/skills/tiangong/references/page-review.md)选取，不触发真实外部操作。
 - **增长判断**。若点击增加而任务完成减少，先核口径与记录，再按入口找损失步骤；对照未改页、季节性和流量结构。没有可比样本时暂缓归因。
 
 ## 交付与复盘
 
 - 小改动简报说明解决的任务、改动范围、样本与真实结果、风险和未验证项。需要完整审计时沿用验收规范的表格。保留改前基线，适用检查未跑写 `NOT_RUN` 及原因。
-- 项目已有测试优先。静态站用[目录检查和改版对比](.agents/skills/website-seo/references/static-check.md)找新增问题，动态站可用[响应样本](.agents/skills/website-seo/references/local-check.md)复现 HTTP、HTML 和索引指令问题。对会影响用户选择的链接，逐一对照文字和目标。单条信号通过不能代替真实操作或平台结果。
+- 项目已有测试优先。静态站用[目录检查和改版对比](.agents/skills/tiangong/references/static-check.md)找新增问题，动态站可用[响应样本](.agents/skills/tiangong/references/local-check.md)复现 HTTP、HTML 和索引指令问题。对会影响用户选择的链接，逐一对照文字和目标。单条信号通过不能代替真实操作或平台结果。
 - 在中央仓库需要保留本机结果时，按[多站盘点](README.md#7-多站盘点)使用已登记的入口。单列工具版本、检查时间与覆盖范围，未记录的执行保持未知。
 - 仅在获准后看生产或平台数据。按引擎、设备、地区和同期窗口，分别比较访问、抓取、实际索引、点击和任务完成。证据不足时保留未知。
-- 共享规则缺陷按 [反馈规范](.agents/skills/website-seo/references/feedback.md) 去重。网站自身故障留在该站处理。跨仓库读取和修改都以本次范围为准。
+- 共享规则缺陷按 [反馈规范](.agents/skills/tiangong/references/feedback.md) 去重。网站自身故障留在该站处理。跨仓库读取和修改都以本次范围为准。
 
 ## 同步开发原则
 
@@ -75,4 +75,4 @@
 
 ## 中央维护
 
-规则变化或发现可复现缺陷时，按[来源记录](.agents/skills/website-seo/references/sources.md)核对受影响的条目。只维护现行指导与反例，不收集各站日常经验。进度、效率和偏航按[开发审查](review.md)按需核实。
+规则变化或发现可复现缺陷时，按[来源记录](.agents/skills/tiangong/references/sources.md)核对受影响的条目。只维护现行指导与反例，不收集各站日常经验。进度、效率和偏航按[开发审查](review.md)按需核实。

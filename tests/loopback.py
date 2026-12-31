@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
 
-SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/website-seo"
+SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/tiangong"
 
 
 class Fixture(BaseHTTPRequestHandler):

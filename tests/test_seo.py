@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/website-seo"
+SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/tiangong"
 sys.path.insert(0, str(SKILL / "scripts"))
 import check_seo as seo
 

@@ -1,4 +1,4 @@
-"""在中央仓库只读盘点 website-seo，可核对用户级升级前后的状态。"""
+"""在中央仓库只读盘点 tiangong，可核对用户级升级前后的状态。"""
 
 import argparse
 import ast
@@ -22,7 +22,7 @@ import site_records
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "website-seo"
+NAME = "tiangong"
 SKILL = Path(".agents/skills") / NAME
 USER = Path.home() / SKILL
 LEGACY = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "skills" / NAME
@@ -170,7 +170,7 @@ def info(files):
     rules = (files.get("references/acceptance.md") or b"").decode("utf-8-sig", errors="replace")
     version = re.search(r"^# .+?v(\d+(?:\.\d+)+)\b", entry, re.M)
     gates = re.findall(r"^\|\s*G(\d\d)\b", rules, re.M)
-    valid = bool(re.search(r"^name:\s*website-seo\s*$", entry, re.M) and version and gates
+    valid = bool(re.search(r"^name:\s*tiangong\s*$", entry, re.M) and version and gates
                  and gates == [f"{n:02}" for n in range(1, len(gates) + 1)] and not missing_reference(files)
                  and valid_scripts(files))
     return dict(version=version[1] if version else None, files=len(files),
@@ -247,29 +247,29 @@ def instruction_evidence(path, text):
             continue
         line = line.lower().replace("`", "")
         limit = re.search(r"g01\s*[-~～—–至]+\s*(g\d\d)", line)
-        if not re.search(r"(?<![\w-])website-seo(?![\w-])", line, re.ASCII):
+        if not re.search(r"(?<![\w-])tiangong(?![\w-])", line, re.ASCII):
             if limit and evidence and evidence[-1]["line"] == n - 1 and not evidence[-1]["gates"]:
                 evidence[-1]["gates"] = limit[1].upper()
             continue
         negative = (r"(?:禁用|停用|(?:禁止|不得|不会|不能|不可|不要|不再|无需|不应|勿|不允许)[^，。；,;]{0,15}|不)"
-                    r"(?:使用|启用|安装|调用|加载)?\s*(?:(?:全局|用户级|项目级)\s*)?\$?website-seo"
-                    r"|(?:never|do not|don't|must not)\s+(?:use|load|enable|install)\s+\$?website-seo"
-                    r"|website-seo.{0,5}(?:停用|禁用)")
+                    r"(?:使用|启用|安装|调用|加载)?\s*(?:(?:全局|用户级|项目级)\s*)?\$?tiangong"
+                    r"|(?:never|do not|don't|must not)\s+(?:use|load|enable|install)\s+\$?tiangong"
+                    r"|tiangong.{0,5}(?:停用|禁用)")
         optional = r"不强制|不要求|不必|可以|可选|酌情|其他项目|仅供参考|\b(?:may|optional|optionally)\b"
         # A restriction on another task in the same line must not change this instruction.
         for clause in re.split(r"[，。；,;]|[.!?](?=\s|$)", line):
-            if not re.search(r"(?<![\w-])website-seo(?![\w-])", clause, re.ASCII):
+            if not re.search(r"(?<![\w-])tiangong(?![\w-])", clause, re.ASCII):
                 continue
             if re.search(negative, clause):
                 kind = "negative"
             elif re.search(optional, clause):
                 kind = "mention"
             elif re.search(r"(?:使用|启用|遵循|按|加载|调用|采用|\b(?:use|load|enable)\b)"
-                           r"\s*(?:(?:全局|用户级|项目级)\s*)?\$?website-seo", clause):
+                           r"\s*(?:(?:全局|用户级|项目级)\s*)?\$?tiangong", clause):
                 kind = "require"
             else:
                 kind = "mention"
-            version = re.search(r"website-seo[\s:：()（）*]*v?(\d+(?:\.\d+)+)", clause)
+            version = re.search(r"tiangong[\s:：()（）*]*v?(\d+(?:\.\d+)+)", clause)
             evidence.append(dict(path=str(path), line=n, kind=kind, version=version[1] if version else None,
                                  gates=limit[1].upper() if limit else None))
     return evidence

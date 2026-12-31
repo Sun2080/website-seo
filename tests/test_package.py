@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / ".agents/skills/website-seo"
+SKILL = ROOT / ".agents/skills/tiangong"
 
 
 def local_links(doc):
@@ -43,7 +43,7 @@ class Distribution(unittest.TestCase):
         title = (SKILL / "SKILL.md").read_text("utf-8")
         version = re.search(r"^# .*?v(\d+(?:\.\d+)+)\b", title, re.M)[1]
         for name in ("README.md", "playbook.md", "website.md", "seo.md"):
-            self.assertRegex((ROOT / name).read_text("utf-8"), r"(?m)^(?:# Website SEO · |版本 )"
+            self.assertRegex((ROOT / name).read_text("utf-8"), r"(?m)^版本 "
                              + re.escape(version) + r"\b", name)
         for name in ("acceptance.md", "feedback.md", "search-engines.md"):
             heading = (SKILL / "references" / name).read_text("utf-8").splitlines()[0]
@@ -54,7 +54,7 @@ class Distribution(unittest.TestCase):
 
     def test_documented_installation(self):
         readme = (ROOT / "README.md").read_text("utf-8")
-        tree = readme.split("```text\nwebsite-seo/\n", 1)[1].split("```", 1)[0]
+        tree = readme.split("```text\ntiangong/\n", 1)[1].split("```", 1)[0]
         manifest = set()
         for line in tree.splitlines():
             name = line.split()[-1]

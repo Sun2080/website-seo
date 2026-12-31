@@ -7,7 +7,7 @@ from datetime import datetime
 from seo_urls import require, valid_path
 
 VERSION = "2.6"
-FORMAT = "website-seo/2"
+FORMAT = "tiangong/2"
 STATES = ("PASS", "FAIL", "NOT_RUN")
 
 

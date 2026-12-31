@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/website-seo"
+SKILL = Path(__file__).resolve().parents[1] / ".agents/skills/tiangong"
 sys.path.insert(0, str(SKILL / "scripts"))
 import check_seo as seo
 import static_site
@@ -420,6 +420,7 @@ class StaticTests(unittest.TestCase):
     def test_comparison_rejects_changed_policy_or_bad_baseline(self):
         self.write("index.html", page("a"))
         report = self.scan()
+        self.assertEqual(report["format"], "tiangong/2")
         file = self.baseline(report)
         self.scan({"expect": "indexable"}, "--baseline", file, code=2)
         cli(response("<title>a</title>"), "--baseline", file, code=2)
@@ -435,7 +436,7 @@ class StaticTests(unittest.TestCase):
         self.assertFalse(pending["comparison"]["resolved"])
         self.assertEqual([r["check"] for r in pending["comparison"]["unverified"]], ["internal_links"])
         self.scan(None, "--context", "other", "--baseline", self.baseline(old), code=2)
-        for change in (dict(version="2.4"), dict(version="2.5-dev"), dict(format="website-seo/1"),
+        for change in (dict(version="2.4"), dict(version="2.5-dev"), dict(format="tiangong/1"),
                        dict(scope="wrong"), dict(summary={}), dict(checks=[])):
             self.scan(None, "--context", "demo", "--baseline", self.baseline(dict(old, **change)), code=2)
         self.write("index.html", page("工具", '<a href="/lost.pdf" download>下载</a>'))

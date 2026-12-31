@@ -14,7 +14,7 @@ import skill_inventory as inv
 
 def package(version, count=14):
     return {
-        "SKILL.md": f"---\nname: website-seo\n---\n# 网站 SEO（v{version}）\n".encode(),
+        "SKILL.md": f"---\nname: tiangong\n---\n# 网站 SEO（v{version}）\n".encode(),
         "references/acceptance.md": "".join(f"| G{i:02} test | x |\n" for i in range(1, count + 1)).encode(),
     }
 
@@ -27,7 +27,7 @@ def install(directory, files):
 
 
 def listed(folder, enabled=True, scope="user"):
-    return {"name": "website-seo", "path": str(folder / "SKILL.md"), "enabled": enabled, "scope": scope}
+    return {"name": "tiangong", "path": str(folder / "SKILL.md"), "enabled": enabled, "scope": scope}
 
 
 class InventoryTests(unittest.TestCase):
@@ -70,7 +70,7 @@ class InventoryTests(unittest.TestCase):
 
     def test_registered_scope_and_version_sources(self):
         (self.site.parent / "unrelated").mkdir()
-        (self.web / "AGENTS.md").write_text("按 website-seo v2.1 查 G01～G12。内部备注不输出。")
+        (self.web / "AGENTS.md").write_text("按 tiangong v2.1 查 G01～G12。内部备注不输出。")
         result = self.check()
         self.api.assert_called_once_with([self.site, self.web])
         self.assertEqual(result["user"]["matches"], "a" * 40)
@@ -134,7 +134,7 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(self.check(code=3)["status"], "NOT_RUN")
 
     def test_offline_checks_rules_without_claiming_activation(self):
-        (self.site / "AGENTS.md").write_text("使用 website-seo，检查 G01-G12")
+        (self.site / "AGENTS.md").write_text("使用 tiangong，检查 G01-G12")
         result = self.check("--offline", code=3)
         self.api.assert_not_called()
         self.assertIsNone(result["sites"][0]["contexts"][0]["active"])
@@ -194,51 +194,51 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual([(p["version"], p["enabled"]) for p in copies if p["gates"] == "G12"], [("2.1", None)])
 
     def test_instruction_override_and_examples_are_not_requirements(self):
-        (self.site / "AGENTS.md").write_text("停用 website-seo")
+        (self.site / "AGENTS.md").write_text("停用 tiangong")
         (self.site / "AGENTS.override.md").write_text(
-            "~~~text\n请使用 website-seo v2.0\n~~~\n<!-- 使用 website-seo -->\n")
-        (self.web / "AGENTS.md").write_text("使用 $website-seo 执行相关验收。\n按 G01-G12 逐项检查。")
+            "~~~text\n请使用 tiangong v2.0\n~~~\n<!-- 使用 tiangong -->\n")
+        (self.web / "AGENTS.md").write_text("使用 $tiangong 执行相关验收。\n按 G01-G12 逐项检查。")
         site = self.check()["sites"][0]
         self.assertEqual(site["rules"]["state"], "明确引用")
         self.assertEqual(len(site["rules"]["evidence"]), 1)
         self.assertIn("规则写有 G01～G12", site["notes"])
         (self.site / "AGENTS.override.md").write_text("  \n")
         self.assertEqual(self.check()["sites"][0]["rules"]["state"], "约定冲突")
-        (self.web / "AGENTS.md").write_text("请不要使用 website-seo。")
+        (self.web / "AGENTS.md").write_text("请不要使用 tiangong。")
         self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示")
 
     def test_ambiguous_and_negative_instructions_do_not_confirm_use(self):
-        for text in ("不要在本项目使用 website-seo。", "Do not load $website-seo.", "本项目禁止调用 website-seo"):
+        for text in ("不要在本项目使用 tiangong。", "Do not load $tiangong.", "本项目禁止调用 tiangong"):
             (self.site / "AGENTS.md").write_text(text)
             self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示")
-        for text in ("不强制使用 website-seo。", "website-seo 仅用于其他项目，本仓库请按原规则。",
-                     "You may use website-seo.", "可选用 $website-seo"):
+        for text in ("不强制使用 tiangong。", "tiangong 仅用于其他项目，本仓库请按原规则。",
+                     "You may use tiangong.", "可选用 $tiangong"):
             (self.site / "AGENTS.md").write_text(text)
             self.assertEqual(self.check()["summary"]["referenced"], 0, text)
-        (self.site / "AGENTS.md").write_text("发布前按 website-seo 验收")
+        (self.site / "AGENTS.md").write_text("发布前按 tiangong 验收")
         self.assertEqual(self.check()["summary"]["referenced"], 1)
 
     def test_negation_precedence_and_clause_scope(self):
         rules = self.site / "AGENTS.md"
-        for text in ("本项目不得使用 website-seo。", "本站不会使用 website-seo。",
-                     "禁止使用 website-seo，仅供其他项目参考。", "Do not use website-seo. Optional for others."):
+        for text in ("本项目不得使用 tiangong。", "本站不会使用 tiangong。",
+                     "禁止使用 tiangong，仅供其他项目参考。", "Do not use tiangong. Optional for others."):
             rules.write_text(text)
             self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示", text)
-        for text in ("不必使用 website-seo。", "可以使用 website-seo。", "不要求使用 website-seo。"):
+        for text in ("不必使用 tiangong。", "可以使用 tiangong。", "不要求使用 tiangong。"):
             rules.write_text(text)
             self.assertEqual(self.check()["summary"]["referenced"], 0, text)
-        for text in ("使用 website-seo 验收，不要求 G14。", "其他项目不要求，本站使用 website-seo。"):
+        for text in ("使用 tiangong 验收，不要求 G14。", "其他项目不要求，本站使用 tiangong。"):
             rules.write_text(text)
             self.assertEqual(self.check()["summary"]["referenced"], 1, text)
 
     def test_explicit_installation_scope_in_site_rules(self):
         rules = self.site / "AGENTS.md"
         for scope in ("全局", "用户级", "项目级"):
-            rules.write_text(f"网站开发使用{scope} `website-seo`，按 G01～G14 验收。")
+            rules.write_text(f"网站开发使用{scope} `tiangong`，按 G01～G14 验收。")
             self.assertEqual(self.check()["summary"]["referenced"], 1, scope)
-            rules.write_text(f"网站开发不得使用{scope} `website-seo`。")
+            rules.write_text(f"网站开发不得使用{scope} `tiangong`。")
             self.assertEqual(self.check()["sites"][0]["rules"]["state"], "有停用提示", scope)
-        rules.write_text("使用全局 website-seo。不要使用项目级 website-seo。")
+        rules.write_text("使用全局 tiangong。不要使用项目级 tiangong。")
         self.assertEqual(self.check()["sites"][0]["rules"]["state"], "约定冲突")
 
     def test_middle_instructions_and_linked_files(self):
@@ -246,12 +246,12 @@ class InventoryTests(unittest.TestCase):
         sub.mkdir()
         self.rows[sub] = self.rows[self.web]
         self.write_sites([{"root": str(self.site), "workdir": "web/frontend"}])
-        (self.site / "AGENTS.md").write_text("使用 website-seo")
-        (self.web / "AGENTS.md").write_text("使用 website-seo")
-        (self.web / "AGENTS.override.md").write_text("不要使用 website-seo")
+        (self.site / "AGENTS.md").write_text("使用 tiangong")
+        (self.web / "AGENTS.md").write_text("使用 tiangong")
+        (self.web / "AGENTS.override.md").write_text("不要使用 tiangong")
         self.assertEqual(self.check()["sites"][0]["rules"]["state"], "约定冲突")
         outside = self.repo / "unrelated"
-        outside.write_text("使用 website-seo v1.0")
+        outside.write_text("使用 tiangong v1.0")
         try:
             (sub / "AGENTS.md").symlink_to(outside)
         except OSError:
